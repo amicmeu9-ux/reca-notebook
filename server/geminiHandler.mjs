@@ -489,12 +489,14 @@ export async function handleQuickVoiceRequest(payload, serverApiKey) {
     return demoQuickVoice(text, todayISO);
   }
 
-  const prompt = `Eres el asistente de la app "Reca" para estudiantes y personas despistadas.
+  const prompt = `Eres el asistente de la app "Reca" para estudiantes del instituto Salesians (especialmente ciclo de Comercio y Marketing).
 Hoy es ${todayISO}.
-Convierte esta nota de voz rápida en exactamente UNA tarea clara en español.
+Materias típicas del ciclo: SAC (Servei Atenció al Client), Compres (Processos de venda i compres), Venda Tècnica, Comerç Electrònic, Dinamització punt de venda (M1223), Magatzem (1228), Màrqueting (Mòdul 1231), IPO / FOL, Sostenibilitat, Anglès (0156), Català.
+El usuario puede hablar en catalán, español o mezclar ambos.
+Convierte esta nota de voz rápida en exactamente UNA tarea clara.
 Reglas para title: resumen limpio y muy corto (máximo 2 a 5 palabras, sin "tengo que", "recordar" ni fechas/horas repetidas en el título; coloca los detalles extra en notes).
 Calcula dueDate (YYYY-MM-DD) si se menciona hoy, mañana, un día de la semana o fecha (si no menciona fecha, usa ${todayISO} si suena para hoy o null si es atemporal).
-Clasifica en exactamente una categoría: "Estudios", "Casa" o "Personal".
+Clasifica en exactamente una categoría: "Estudios", "Casa" o "Personal". Si es sobre una materia escolar, usa siempre "Estudios".
 Marca isExam=true solo si habla de un examen, parcial, control o prueba evaluable.${
     text ? `\nTexto dictado: "${text}"` : ''
   }`;
@@ -541,12 +543,14 @@ export async function handleBrainDumpRequest(payload, serverApiKey) {
     return demoBrainDump(transcript, todayISO);
   }
 
-  const prompt = `Eres el motor de IA de la app "Reca" para estudiantes y personas despistadas.
+  const prompt = `Eres el motor de IA de la app "Reca" para estudiantes del instituto Salesians (ciclo de Comercio y Marketing).
 Hoy es ${todayISO}.
+Materias típicas del ciclo: SAC (Servei Atenció al Client), Compres (1229), Venda Tècnica, Comerç Electrònic, Dinamització (M1223), Magatzem (1228), Màrqueting (1231), IPO / FOL, Sostenibilitat, Anglès (0156), Català.
+El usuario puede hablar en catalán, español o mezclar ambos.
 El usuario ha hecho un vaciado mental largo mezclando varias tareas, exámenes, recados o planes.
-Separa TODAS las acciones distintas en tarjetas individuales claras en español.
+Separa TODAS las acciones distintas en tarjetas individuales claras.
 Para cada tarea:
-- title: resumen limpio y muy corto (2 a 5 palabras, p. ej. "Parcial de Física", "Comprar café"; sin "tengo que" ni fechas/horas en el título).
+- title: resumen limpio y muy corto (2 a 5 palabras, p. ej. "Examen SAC", "Entregar treball Compres", "Comprar cartolines"; sin "tengo que" ni fechas/horas en el título).
 - category: exactamente "Estudios", "Casa" o "Personal".
 - dueDate: fecha exacta YYYY-MM-DD si menciona día relativo o fecha (usa ${todayISO} como referencia), o null.
 - dueTime: hora HH:mm si la menciona, o null.

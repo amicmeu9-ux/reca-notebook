@@ -1,5 +1,6 @@
-import { ArrowRight, CalendarCheck2, CheckCircle2, GraduationCap, Mic, ScanLine } from 'lucide-react';
+import { ArrowRight, CalendarCheck2, CheckCircle2, GraduationCap, Mic, ScanLine, School } from 'lucide-react';
 import { BRAND_CONFIG } from '../../config/brand';
+import { SALESIANS_1_COMERCIO } from '../../config/classroomData';
 import type { NotebookTask } from '../../types/notebook';
 import { formatTodayHeaderEs, getTodayISO } from '../../utils/dateUtils';
 import { SparkAmount } from '../common/SparkAmount';
@@ -43,6 +44,15 @@ export function HomeView({
           .sort((a, b) => (a.dueDate || '9999-12-31').localeCompare(b.dueDate || '9999-12-31'))
           .slice(0, 3)
       : [];
+
+  // Calcular la clase actual si es día de semana
+  const now = new Date();
+  const dayOfWeek = now.getDay();
+  const currentTimeString = now.toTimeString().slice(0, 5);
+  const todaySchedule = SALESIANS_1_COMERCIO.schedule.find((s) => s.dayIndex === dayOfWeek);
+  const currentClass = todaySchedule?.periods.find(
+    (p) => currentTimeString >= p.start && currentTimeString < p.end
+  );
 
   return (
     <div className="space-y-7 px-5 pb-28 pt-4">
@@ -95,6 +105,39 @@ export function HomeView({
             style={{ width: `${progressPct}%` }}
           />
         </div>
+      </div>
+
+      {/* Banner directo de Aula Salesians */}
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={() => onNavigateTab(1)}
+        className="nb-card nb-card-interactive flex items-center justify-between rounded-2xl p-4 text-left transition"
+      >
+        <div className="flex items-center gap-3.5 min-w-0">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-pink-500/30 bg-pink-500/10 text-pink-400">
+            <School className="h-5 w-5" />
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <span className="text-[14px] font-semibold text-[#F5F5F7]">
+                Aula Salesians · 1r Comerç
+              </span>
+              {currentClass && (
+                <span className="rounded bg-pink-500/20 px-1.5 py-0.2 text-[10px] font-medium text-pink-300">
+                  Ara en classe
+                </span>
+              )}
+            </div>
+            <p className="truncate text-xs text-[#8E8E93]">
+              {currentClass
+                ? `${currentClass.code} (${currentClass.start} - ${currentClass.end})`
+                : 'Toca para ver el horario completo y sesiones'}
+            </p>
+          </div>
+        </div>
+
+        <ArrowRight className="h-4 w-4 shrink-0 text-[#8E8E93]" />
       </div>
 
       {/* Tarjetas de hoy */}

@@ -1,4 +1,4 @@
-import { CheckSquare, Home, Mic, ScanLine, Wallet } from 'lucide-react';
+import { CalendarDays, CheckSquare, Home, Mic, Wallet } from 'lucide-react';
 import type { TabId } from '../../types/notebook';
 
 interface BottomNavProps {
@@ -12,9 +12,9 @@ interface BottomNavProps {
 
 const NAV_ITEMS: Array<{ id: TabId; label: string }> = [
   { id: 'home', label: 'Inicio' },
-  { id: 'tasks', label: 'Tareas' },
+  { id: 'classroom', label: 'Aula' },
   { id: 'record', label: 'Grabar' },
-  { id: 'scanner', label: 'Escáner' },
+  { id: 'tasks', label: 'Tareas' },
   { id: 'wallet', label: 'Cartera' },
 ];
 
@@ -98,10 +98,10 @@ export function BottomNav({
             const Icon =
               item.id === 'home'
                 ? Home
-                : item.id === 'tasks'
-                  ? CheckSquare
-                  : item.id === 'scanner'
-                    ? ScanLine
+                : item.id === 'classroom'
+                  ? CalendarDays
+                  : item.id === 'tasks'
+                    ? CheckSquare
                     : Wallet;
 
             return (

@@ -5,8 +5,8 @@ import { TopHeader } from './components/layout/TopHeader';
 import { SettingsAuthModal } from './components/modals/SettingsAuthModal';
 import { TaskEditModal } from './components/modals/TaskEditModal';
 import { HomeView } from './components/views/HomeView';
+import { ClassroomView } from './components/views/ClassroomView';
 import { RecordView } from './components/views/RecordView';
-import { ScannerView } from './components/views/ScannerView';
 import { TasksView } from './components/views/TasksView';
 import { WalletView } from './components/views/WalletView';
 import { BRAND_CONFIG, formatCurrencyAmount } from './config/brand';
@@ -372,14 +372,9 @@ export function App() {
                 style={{ opacity: Math.max(0.5, 1 - Math.abs(swipeProgress - 1) * 0.45) }}
                 className="no-scrollbar h-full w-full shrink-0 snap-center overflow-y-auto overscroll-y-contain transition-opacity duration-150"
               >
-                <TasksView
+                <ClassroomView
                   tasks={tasks}
-                  onToggleTask={toggleTask}
-                  onEditTask={setEditingTask}
-                  onDeleteTask={deleteTask}
-                  onAddTasks={addTasks}
-                  onClearCompleted={clearCompletedTasks}
-                  onNotify={showToast}
+                  onNavigateTab={navigateToTab}
                 />
               </div>
 
@@ -417,13 +412,14 @@ export function App() {
                 style={{ opacity: Math.max(0.5, 1 - Math.abs(swipeProgress - 3) * 0.45) }}
                 className="no-scrollbar h-full w-full shrink-0 snap-center overflow-y-auto overscroll-y-contain transition-opacity duration-150"
               >
-                <ScannerView
-                  balance={wallet.balance}
-                  geminiReady={geminiReady}
+                <TasksView
+                  tasks={tasks}
+                  onToggleTask={toggleTask}
+                  onEditTask={setEditingTask}
+                  onDeleteTask={deleteTask}
                   onAddTasks={addTasks}
-                  onRunWithSparkCharge={runWithSparkCharge}
+                  onClearCompleted={clearCompletedTasks}
                   onNotify={showToast}
-                  onNavigateTab={navigateToTab}
                 />
               </div>
 
