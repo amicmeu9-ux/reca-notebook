@@ -2,7 +2,7 @@ export type TaskCategory = 'Estudios' | 'Casa' | 'Personal';
 
 export type TaskSource = 'voice_quick' | 'brain_dump' | 'scanner' | 'manual';
 
-export type TabId = 'classroom' | 'record' | 'tasks' | 'wallet';
+export type TabId = 'classroom' | 'school' | 'record' | 'personal' | 'wallet';
 
 export interface NotebookTask {
   id: string;

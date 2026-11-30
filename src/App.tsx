@@ -7,6 +7,7 @@ import { TaskEditModal } from './components/modals/TaskEditModal';
 import { ClassroomView } from './components/views/ClassroomView';
 import { RecordView } from './components/views/RecordView';
 import { TasksView } from './components/views/TasksView';
+import { PersonalView } from './components/views/PersonalView';
 import { WalletView } from './components/views/WalletView';
 import { BRAND_CONFIG, formatCurrencyAmount } from './config/brand';
 import { useNotebookStore } from './hooks/useNotebookStore';
@@ -195,7 +196,7 @@ export function App() {
   });
 
   const navigateToTab = useCallback((index: number) => {
-    const clamped = Math.max(0, Math.min(3, index));
+    const clamped = Math.max(0, Math.min(4, index));
     setActiveIndex(clamped);
     const el = pagerRef.current;
     if (!el) return;
@@ -222,9 +223,9 @@ export function App() {
     const el = pagerRef.current;
     if (!el || el.clientWidth <= 0) return;
     const ratio = el.scrollLeft / el.clientWidth;
-    setSwipeProgress(Math.max(0, Math.min(3, ratio)));
+    setSwipeProgress(Math.max(0, Math.min(4, ratio)));
     const nearest = Math.round(ratio);
-    if (nearest !== activeIndex && nearest >= 0 && nearest <= 3) {
+    if (nearest !== activeIndex && nearest >= 0 && nearest <= 4) {
       setActiveIndex(nearest);
     }
   }, [activeIndex]);
@@ -377,7 +378,7 @@ export function App() {
                 />
               </div>
 
-              {/* Pantalla 1: Tareas */}
+              {/* Pantalla 1: Escuela */}
               <div
                 style={{ opacity: Math.max(0.5, 1 - Math.abs(swipeProgress - 1) * 0.45) }}
                 className="no-scrollbar h-full w-full shrink-0 snap-center overflow-y-auto overscroll-y-contain transition-opacity duration-150"
@@ -424,9 +425,25 @@ export function App() {
                 />
               </div>
 
-              {/* Pantalla 3: Cartera */}
+              {/* Pantalla 3: Personal */}
               <div
                 style={{ opacity: Math.max(0.5, 1 - Math.abs(swipeProgress - 3) * 0.45) }}
+                className="no-scrollbar h-full w-full shrink-0 snap-center overflow-y-auto overscroll-y-contain transition-opacity duration-150"
+              >
+                <PersonalView
+                  tasks={tasks}
+                  onToggleTask={toggleTask}
+                  onEditTask={setEditingTask}
+                  onDeleteTask={deleteTask}
+                  onAddTasks={addTasks}
+                  onClearCompleted={clearCompletedTasks}
+                  onNotify={showToast}
+                />
+              </div>
+
+              {/* Pantalla 4: Cartera */}
+              <div
+                style={{ opacity: Math.max(0.5, 1 - Math.abs(swipeProgress - 4) * 0.45) }}
                 className="no-scrollbar h-full w-full shrink-0 snap-center overflow-y-auto overscroll-y-contain transition-opacity duration-150"
               >
                 <WalletView
