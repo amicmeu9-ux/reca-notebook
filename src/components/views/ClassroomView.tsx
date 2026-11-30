@@ -1,245 +1,186 @@
 import { useState } from 'react';
-import {
-  Clock,
-  GraduationCap,
-  Sparkles,
-  School,
-  CheckCircle2,
+import { 
+  MapPin, 
+  Clock, 
+  AlertCircle,
+  GraduationCap
 } from 'lucide-react';
-import { SALESIANS_1_COMERCIO } from '../../config/classroomData';
+import { SALESIANS_1_COMERCIO, type DaySchedule } from '../../config/classroomData';
 import type { NotebookTask } from '../../types/notebook';
 
 interface ClassroomViewProps {
   tasks: NotebookTask[];
-  onNavigateTab: (index: number) => void;
-  onQuickTaskForSubject?: (subjectName: string) => void;
 }
 
-export function ClassroomView({
-  tasks,
-  onNavigateTab,
-}: ClassroomViewProps) {
-  const [selectedDayIndex, setSelectedDayIndex] = useState<number>(() => {
-    const jsDay = new Date().getDay(); // 0 domingo, 1 lunes... 6 sabado
-    if (jsDay >= 1 && jsDay <= 5) return jsDay;
-    return 1; // Por defecto lunes
-  });
+export function ClassroomView({ tasks }: ClassroomViewProps) {
+  // Determine current day of week (1=Monday, 5=Friday)
+  const today = new Date().getDay();
+  const defaultShort: 'DL' | 'DT' | 'DM' | 'DJ' | 'DV' = 
+    today === 1 ? 'DL' :
+    today === 2 ? 'DT' :
+    today === 3 ? 'DM' :
+    today === 4 ? 'DJ' :
+    today === 5 ? 'DV' : 'DL';
 
-  const activeGroup = SALESIANS_1_COMERCIO;
-  const currentDaySchedule = activeGroup.schedule.find((s) => s.dayIndex === selectedDayIndex) || activeGroup.schedule[0];
+  const [selectedDayShort, setSelectedDayShort] = useState<'DL' | 'DT' | 'DM' | 'DJ' | 'DV'>(defaultShort);
 
-  // Identificar qué clase toca en este momento si es hoy
-  const now = new Date();
-  const currentDayOfWeek = now.getDay();
-  const isTodaySelected = currentDayOfWeek === selectedDayIndex;
-  const currentTimeString = now.toTimeString().slice(0, 5); // "HH:MM"
+  const currentDaySchedule: DaySchedule = 
+    SALESIANS_1_COMERCIO.schedule.find(d => d.dayShort === selectedDayShort) || 
+    SALESIANS_1_COMERCIO.schedule[0];
 
-  const activeCurrentPeriod = isTodaySelected
-    ? currentDaySchedule.periods.find((p) => currentTimeString >= p.start && currentTimeString < p.end)
-    : null;
-
-  // Filtrar exámenes y tareas que coincidan con materias de este ciclo
-  const classTasks = tasks.filter((t) => !t.completed);
+  // Filter tasks that might correspond to subjects
+  const studyTasks = tasks.filter(t => t.category === 'Estudios' || t.title.toLowerCase().includes('examen') || t.title.toLowerCase().includes('entrega'));
 
   return (
-    <div className="space-y-6 px-5 pb-28 pt-4">
-      {/* Header del Aula */}
-      <div className="flex items-start justify-between gap-3">
+    <div className="flex flex-col h-full bg-[#0d0f12] text-white overflow-y-auto pb-28 pt-4 px-4 select-none">
+      {/* Header Institución & Ciclo */}
+      <div className="flex items-center justify-between pb-4 border-b border-white/10">
         <div>
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-pink-500/30 bg-pink-500/10 px-2.5 py-0.5 text-[11px] font-medium text-pink-400">
-            <School className="h-3 w-3" />
-            {activeGroup.institute} · {activeGroup.cycle}
-          </div>
-          <h1 className="mt-1.5 font-display text-[26px] font-medium leading-tight tracking-[-0.025em] text-[#F5F5F7]">
-            Aula: {activeGroup.shortName}
-          </h1>
-          <p className="mt-0.5 text-[13px] font-normal text-[#8E8E93]">
-            {activeGroup.name}
-          </p>
-        </div>
-
-        <div className="flex flex-col items-end">
-          <span className="rounded-xl border border-white/10 bg-[#161618] px-3 py-1.5 text-xs font-medium text-[#F5F5F7] shadow-sm">
-            1r Curs
-          </span>
-        </div>
-      </div>
-
-      {/* Clase actual / siguiente en directo */}
-      {isTodaySelected && activeCurrentPeriod ? (
-        <div className="relative overflow-hidden rounded-2xl border border-pink-500/40 bg-gradient-to-r from-pink-950/40 via-[#1C1824] to-[#161618] p-4.5 shadow-lg">
-          <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-pink-400">
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-pink-400 opacity-75"></span>
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-pink-500"></span>
-              </span>
-              En curs ara mateix ({activeCurrentPeriod.start} - {activeCurrentPeriod.end})
-            </span>
-            <span className="text-[11px] font-mono text-[#8E8E93]">Aula Salesians</span>
-          </div>
-          <div className="mt-2">
-            <h2 className="text-[18px] font-semibold text-[#F5F5F7]">
-              {activeCurrentPeriod.code}
-            </h2>
-            <p className="text-[13px] text-[#A1A1AA]">{activeCurrentPeriod.name}</p>
-          </div>
-        </div>
-      ) : null}
-
-      {/* Selector de días de la semana (Lunes a Viernes) */}
-      <div className="flex items-center justify-between gap-1.5 rounded-2xl border border-white/5 bg-[#161618]/80 p-1.5 backdrop-blur-md">
-        {activeGroup.schedule.map((day) => {
-          const isSelected = day.dayIndex === selectedDayIndex;
-          const isCurrentToday = day.dayIndex === currentDayOfWeek;
-
-          return (
-            <button
-              key={day.dayIndex}
-              type="button"
-              onClick={() => setSelectedDayIndex(day.dayIndex)}
-              className={`relative flex flex-1 flex-col items-center justify-center rounded-xl py-2 text-xs font-medium transition-all duration-200 ${
-                isSelected
-                  ? 'bg-pink-600 text-white shadow-md shadow-pink-600/30'
-                  : 'text-[#8E8E93] hover:bg-white/5 hover:text-[#F5F5F7]'
-              }`}
-            >
-              <span className="font-bold text-[13px]">{day.dayShort}</span>
-              <span className="text-[10px] opacity-80">{day.dayName.slice(0, 3)}</span>
-              {isCurrentToday && !isSelected && (
-                <span className="absolute bottom-1 h-1 w-1 rounded-full bg-pink-400" />
-              )}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Lista del horario del día seleccionado */}
-      <div className="space-y-2.5">
-        <div className="flex items-center justify-between px-1">
           <div className="flex items-center gap-2">
-            <Clock className="h-4 w-4 text-pink-400" />
-            <h2 className="text-[15px] font-medium text-[#F5F5F7]">
-              Horari de {currentDaySchedule.dayName}
-            </h2>
+            <span className="w-2.5 h-2.5 rounded-full bg-[#FF2E43] animate-pulse" />
+            <h1 className="text-xl font-bold tracking-tight text-white flex items-center gap-1.5">
+              <span>{SALESIANS_1_COMERCIO.institute}</span>
+              <span className="text-[#FF2E43] text-sm font-semibold uppercase tracking-wider px-2 py-0.5 bg-[#FF2E43]/10 rounded-full border border-[#FF2E43]/20">
+                {SALESIANS_1_COMERCIO.shortName}
+              </span>
+            </h1>
           </div>
-          <span className="text-xs text-[#8E8E93]">
-            {currentDaySchedule.periods.length} sessions
-          </span>
+          <p className="text-xs text-white/50 mt-0.5">{SALESIANS_1_COMERCIO.name}</p>
         </div>
 
-        <div className="space-y-2">
-          {currentDaySchedule.periods.map((period, idx) => {
-            const isLive =
-              isTodaySelected &&
-              currentTimeString >= period.start &&
-              currentTimeString < period.end;
+        <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs font-medium text-white/80">
+          <MapPin className="w-3.5 h-3.5 text-[#FF2E43]" />
+          <span>Aula Comerç</span>
+        </div>
+      </div>
 
+      {/* Selector de Días: DL, DT, DM, DJ, DV */}
+      <div className="my-4">
+        <div className="text-[11px] font-semibold uppercase tracking-wider text-white/40 mb-2 flex items-center justify-between">
+          <span>Horari Setmanal</span>
+          <span className="text-[#FF2E43] font-mono">{currentDaySchedule.dayName}</span>
+        </div>
+        <div className="grid grid-cols-5 gap-2">
+          {SALESIANS_1_COMERCIO.schedule.map((day) => {
+            const isSelected = selectedDayShort === day.dayShort;
             return (
-              <div
-                key={`${period.code}-${idx}`}
-                className={`relative flex items-center justify-between rounded-xl border p-3.5 transition ${
-                  isLive
-                    ? 'border-pink-500/50 bg-pink-500/10 shadow-[0_0_15px_rgba(236,72,153,0.15)]'
-                    : 'border-white/[0.07] bg-[#161618] hover:border-white/15'
+              <button
+                key={day.dayShort}
+                type="button"
+                onClick={() => setSelectedDayShort(day.dayShort)}
+                className={`flex flex-col items-center py-2.5 px-1 rounded-2xl transition-all duration-200 border ${
+                  isSelected
+                    ? 'bg-[#FF2E43] text-white border-[#FF2E43] shadow-[0_0_16px_rgba(255,46,67,0.35)] scale-[1.02]'
+                    : 'bg-white/5 text-white/70 border-white/5 hover:bg-white/10'
                 }`}
               >
-                <div className="flex items-center gap-3.5 min-w-0">
-                  {/* Etiqueta de hora */}
-                  <div className="flex flex-col items-center justify-center rounded-lg bg-[#242428] px-2 py-1 text-center font-mono text-[11px] text-[#A1A1AA]">
-                    <span className="font-semibold text-white">{period.start}</span>
-                    <span className="text-[9px] opacity-70">{period.end}</span>
-                  </div>
-
-                  {/* Nombre y código de la materia */}
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className="inline-block h-2 w-2 rounded-full"
-                        style={{ backgroundColor: period.color }}
-                      />
-                      <h3 className="truncate text-[14px] font-semibold text-[#F5F5F7]">
-                        {period.code}
-                      </h3>
-                      {isLive && (
-                        <span className="rounded bg-pink-500/20 px-1.5 py-0.2 text-[10px] font-medium text-pink-300">
-                          Ara
-                        </span>
-                      )}
-                    </div>
-                    <p className="truncate text-[12px] text-[#8E8E93]">
-                      {period.name}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Tag de acción rápida */}
-                <button
-                  type="button"
-                  onClick={() => onNavigateTab(2)} // Ir a grabar
-                  title="Anotar feina d'aquesta matèria"
-                  className="ml-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/5 bg-[#202024] text-[#8E8E93] transition hover:border-pink-500/40 hover:bg-pink-500/10 hover:text-pink-400"
-                >
-                  <Sparkles className="h-3.5 w-3.5" />
-                </button>
-              </div>
+                <span className="text-sm font-bold tracking-wide">{day.dayShort}</span>
+                <span className={`text-[10px] mt-0.5 ${isSelected ? 'text-white/90 font-medium' : 'text-white/40'}`}>
+                  {day.periods.length}h
+                </span>
+              </button>
             );
           })}
         </div>
       </div>
 
-      {/* Resumen de exámenes o entregas de ciclo */}
-      <div className="rounded-2xl border border-white/10 bg-[#161618] p-4.5 space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <GraduationCap className="h-4 w-4 text-pink-400" />
-            <h3 className="text-[14px] font-semibold text-[#F5F5F7]">
-              Tasques i Exàmens del Curs
-            </h3>
-          </div>
-          <button
-            type="button"
-            onClick={() => onNavigateTab(1)} // Ver todas las tareas
-            className="text-xs text-pink-400 hover:underline"
-          >
-            Veure totes
-          </button>
+      {/* Lista de Clases del Día Seleccionado */}
+      <div className="flex-1 space-y-2.5">
+        <div className="flex items-center justify-between text-xs text-white/50 px-1">
+          <span className="flex items-center gap-1 font-medium">
+            <Clock className="w-3.5 h-3.5 text-[#FF2E43]" />
+            Sessions de {currentDaySchedule.dayName}
+          </span>
+          <span className="text-[11px]">{currentDaySchedule.periods.length} matèries</span>
         </div>
 
-        {classTasks.length === 0 ? (
-          <div className="py-4 text-center">
-            <CheckCircle2 className="mx-auto h-7 w-7 text-emerald-400/80 mb-1" />
-            <p className="text-[13px] font-medium text-[#F5F5F7]">Cap tasca pendent!</p>
-            <p className="text-xs text-[#8E8E93]">Tot al dia a 1r de Comerç.</p>
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {classTasks.slice(0, 3).map((task) => (
-              <div
-                key={task.id}
-                className="flex items-center justify-between rounded-lg bg-[#202024] p-2.5 text-xs"
-              >
-                <div className="flex items-center gap-2 truncate">
-                  {task.isExam && (
-                    <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold text-rose-400">
-                      EXAMEN
-                    </span>
-                  )}
-                  <span className="truncate font-medium text-[#F5F5F7]">{task.title}</span>
+        {currentDaySchedule.periods.map((period, idx) => {
+          // Check if there is an exam/task matching this subject
+          const matchingTasks = studyTasks.filter(t => 
+            t.title.toLowerCase().includes(period.code.toLowerCase()) || 
+            t.title.toLowerCase().includes(period.name.toLowerCase())
+          );
+
+          return (
+            <div
+              key={`${selectedDayShort}-${period.code}-${idx}`}
+              className="group relative p-3.5 rounded-2xl bg-[#14171d] border border-white/5 hover:border-white/15 transition-all duration-200 shadow-sm"
+            >
+              <div className="flex items-start justify-between">
+                <div className="flex items-start gap-3">
+                  {/* Punto con el color personalizado de la asignatura de Salesians */}
+                  <div 
+                    className="w-3.5 h-3.5 rounded-full mt-1 shrink-0 shadow-sm"
+                    style={{ backgroundColor: period.color }}
+                  />
+                  <div>
+                    <h3 className="text-sm font-bold text-white group-hover:text-white/90">
+                      {period.code}
+                    </h3>
+                    <div className="flex items-center gap-2 mt-0.5 text-xs text-white/50">
+                      <span className="text-white/70">
+                        {period.name}
+                      </span>
+                      {period.classroom && (
+                        <span className="flex items-center gap-1">
+                          <MapPin className="w-3 h-3 text-white/40" />
+                          {period.classroom}
+                        </span>
+                      )}
+                    </div>
+                  </div>
                 </div>
-                <span className="shrink-0 font-mono text-[11px] text-[#8E8E93]">
-                  {task.dueDate || 'Sense data'}
-                </span>
+
+                {/* Horario */}
+                <div className="flex items-center gap-1 text-xs font-mono font-medium text-white/70 px-2 py-1 rounded-lg bg-white/5">
+                  <Clock className="w-3 h-3 text-[#FF2E43]" />
+                  <span>{period.start} - {period.end}</span>
+                </div>
               </div>
-            ))}
+
+              {/* Tareas o Exámenes pendientes para esta materia */}
+              {matchingTasks.length > 0 && (
+                <div className="mt-3 pt-2.5 border-t border-white/5 space-y-1.5">
+                  {matchingTasks.map(t => (
+                    <div 
+                      key={t.id}
+                      className="flex items-center justify-between text-xs px-2.5 py-1.5 rounded-lg bg-[#FF2E43]/10 border border-[#FF2E43]/20 text-white"
+                    >
+                      <div className="flex items-center gap-1.5">
+                        <AlertCircle className="w-3.5 h-3.5 text-[#FF2E43] shrink-0" />
+                        <span className="font-medium text-white/90">{t.title}</span>
+                      </div>
+                      {t.dueDate && (
+                        <span className="text-[10px] font-mono text-[#FF2E43] bg-[#FF2E43]/20 px-1.5 py-0.5 rounded">
+                          {t.dueDate}
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })}
+
+        {currentDaySchedule.periods.length === 0 && (
+          <div className="p-8 text-center rounded-2xl bg-white/5 border border-dashed border-white/10 text-white/40 text-xs">
+            No hi ha classes programades per a aquest dia.
           </div>
         )}
       </div>
 
-      {/* Info sobre ampliación a más ciclos */}
-      <div className="rounded-2xl border border-white/5 bg-[#121214] p-4 text-center">
-        <p className="text-xs text-[#8E8E93]">
-          💡 <strong className="text-[#F5F5F7]">Versió pilot Salesians</strong>: configurat per defecte a 1r de Comerç. Properament disponible per a la resta de cicles i cursos del centre.
+      {/* Info complementaria */}
+      <div className="mt-6 p-4 rounded-2xl bg-[#14171d] border border-white/5">
+        <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center gap-2 text-xs font-semibold text-white/80">
+            <GraduationCap className="w-4 h-4 text-[#FF2E43]" />
+            <span>Salesians Sarrià</span>
+          </div>
+          <span className="text-[11px] text-[#FF2E43] font-medium">1r Comerç</span>
+        </div>
+        <p className="text-xs text-white/40 leading-relaxed">
+          Horari oficial de 1r de Comerç a Salesians. Pots utilitzar la veu des de la pestanya "Grabar" per afegir tasques, apunts o avisos d'exàmens directament a cadascuna d'aquestes matèries.
         </p>
       </div>
     </div>

@@ -4,7 +4,6 @@ import { BottomNav } from './components/layout/BottomNav';
 import { TopHeader } from './components/layout/TopHeader';
 import { SettingsAuthModal } from './components/modals/SettingsAuthModal';
 import { TaskEditModal } from './components/modals/TaskEditModal';
-import { HomeView } from './components/views/HomeView';
 import { ClassroomView } from './components/views/ClassroomView';
 import { RecordView } from './components/views/RecordView';
 import { TasksView } from './components/views/TasksView';
@@ -50,8 +49,8 @@ export function App() {
     creditReferralBonus,
   } = useNotebookStore();
 
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [swipeProgress, setSwipeProgress] = useState(0);
+  const [activeIndex, setActiveIndex] = useState(1); // Inicia en Grabar por defecto
+  const [swipeProgress, setSwipeProgress] = useState(1);
   const [editingTask, setEditingTask] = useState<NotebookTask | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [serverGeminiReady, setServerGeminiReady] = useState(false);
@@ -196,7 +195,7 @@ export function App() {
   });
 
   const navigateToTab = useCallback((index: number) => {
-    const clamped = Math.max(0, Math.min(4, index));
+    const clamped = Math.max(0, Math.min(3, index));
     setActiveIndex(clamped);
     const el = pagerRef.current;
     if (!el) return;
@@ -206,13 +205,26 @@ export function App() {
     });
   }, []);
 
+  // Al montar la app, centramos el scroll del pager en la pestaña Grabar (index 1)
+  useEffect(() => {
+    const el = pagerRef.current;
+    if (!el) return;
+    const initialTimer = setTimeout(() => {
+      el.scrollTo({
+        left: 1 * el.clientWidth,
+        behavior: 'auto',
+      });
+    }, 50);
+    return () => clearTimeout(initialTimer);
+  }, []);
+
   const handlePagerScroll = useCallback(() => {
     const el = pagerRef.current;
     if (!el || el.clientWidth <= 0) return;
     const ratio = el.scrollLeft / el.clientWidth;
-    setSwipeProgress(Math.max(0, Math.min(4, ratio)));
+    setSwipeProgress(Math.max(0, Math.min(3, ratio)));
     const nearest = Math.round(ratio);
-    if (nearest !== activeIndex && nearest >= 0 && nearest <= 4) {
+    if (nearest !== activeIndex && nearest >= 0 && nearest <= 3) {
       setActiveIndex(nearest);
     }
   }, [activeIndex]);
@@ -241,10 +253,10 @@ export function App() {
     const dy = e.clientY - drag.startY;
 
     if (!drag.active) {
-      if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+      if (Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(dy) * 2.0) {
         drag.active = true;
         el.style.scrollSnapType = 'none';
-      } else if (Math.abs(dy) > 12) {
+      } else if (Math.abs(dy) > 18) {
         dragStateRef.current = null;
         return;
       }
@@ -355,31 +367,19 @@ export function App() {
             </div>
           ) : (
             <>
+              {/* Pantalla 0: Aula */}
               <div
                 style={{ opacity: Math.max(0.5, 1 - Math.abs(swipeProgress - 0) * 0.45) }}
                 className="no-scrollbar h-full w-full shrink-0 snap-center overflow-y-auto overscroll-y-contain transition-opacity duration-150"
               >
-                <HomeView
-                  tasks={tasks}
-                  onToggleTask={toggleTask}
-                  onEditTask={setEditingTask}
-                  onDeleteTask={deleteTask}
-                  onNavigateTab={navigateToTab}
-                />
-              </div>
-
-              <div
-                style={{ opacity: Math.max(0.5, 1 - Math.abs(swipeProgress - 1) * 0.45) }}
-                className="no-scrollbar h-full w-full shrink-0 snap-center overflow-y-auto overscroll-y-contain transition-opacity duration-150"
-              >
                 <ClassroomView
                   tasks={tasks}
-                  onNavigateTab={navigateToTab}
                 />
               </div>
 
+              {/* Pantalla 1: Grabar (Inicio por defecto) */}
               <div
-                style={{ opacity: Math.max(0.5, 1 - Math.abs(swipeProgress - 2) * 0.45) }}
+                style={{ opacity: Math.max(0.5, 1 - Math.abs(swipeProgress - 1) * 0.45) }}
                 className="no-scrollbar h-full w-full shrink-0 snap-center overflow-y-auto overscroll-y-contain transition-opacity duration-150"
               >
                 <RecordView
@@ -408,8 +408,9 @@ export function App() {
                 />
               </div>
 
+              {/* Pantalla 2: Tareas */}
               <div
-                style={{ opacity: Math.max(0.5, 1 - Math.abs(swipeProgress - 3) * 0.45) }}
+                style={{ opacity: Math.max(0.5, 1 - Math.abs(swipeProgress - 2) * 0.45) }}
                 className="no-scrollbar h-full w-full shrink-0 snap-center overflow-y-auto overscroll-y-contain transition-opacity duration-150"
               >
                 <TasksView
@@ -423,8 +424,9 @@ export function App() {
                 />
               </div>
 
+              {/* Pantalla 3: Cartera */}
               <div
-                style={{ opacity: Math.max(0.5, 1 - Math.abs(swipeProgress - 4) * 0.45) }}
+                style={{ opacity: Math.max(0.5, 1 - Math.abs(swipeProgress - 3) * 0.45) }}
                 className="no-scrollbar h-full w-full shrink-0 snap-center overflow-y-auto overscroll-y-contain transition-opacity duration-150"
               >
                 <WalletView
