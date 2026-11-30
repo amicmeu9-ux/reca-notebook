@@ -49,8 +49,8 @@ export function App() {
     creditReferralBonus,
   } = useNotebookStore();
 
-  const [activeIndex, setActiveIndex] = useState(1); // Inicia en Grabar por defecto
-  const [swipeProgress, setSwipeProgress] = useState(1);
+  const [activeIndex, setActiveIndex] = useState(2); // Inicia en Grabar por defecto (ahora en el centro, index 2)
+  const [swipeProgress, setSwipeProgress] = useState(2);
   const [editingTask, setEditingTask] = useState<NotebookTask | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [serverGeminiReady, setServerGeminiReady] = useState(false);
@@ -205,13 +205,13 @@ export function App() {
     });
   }, []);
 
-  // Al montar la app, centramos el scroll del pager en la pestaña Grabar (index 1)
+  // Al montar la app, centramos el scroll del pager en la pestaña Grabar (index 2)
   useEffect(() => {
     const el = pagerRef.current;
     if (!el) return;
     const initialTimer = setTimeout(() => {
       el.scrollTo({
-        left: 1 * el.clientWidth,
+        left: 2 * el.clientWidth,
         behavior: 'auto',
       });
     }, 50);
@@ -377,9 +377,25 @@ export function App() {
                 />
               </div>
 
-              {/* Pantalla 1: Grabar (Inicio por defecto) */}
+              {/* Pantalla 1: Tareas */}
               <div
                 style={{ opacity: Math.max(0.5, 1 - Math.abs(swipeProgress - 1) * 0.45) }}
+                className="no-scrollbar h-full w-full shrink-0 snap-center overflow-y-auto overscroll-y-contain transition-opacity duration-150"
+              >
+                <TasksView
+                  tasks={tasks}
+                  onToggleTask={toggleTask}
+                  onEditTask={setEditingTask}
+                  onDeleteTask={deleteTask}
+                  onAddTasks={addTasks}
+                  onClearCompleted={clearCompletedTasks}
+                  onNotify={showToast}
+                />
+              </div>
+
+              {/* Pantalla 2: Grabar (En el puro centro, inicio por defecto) */}
+              <div
+                style={{ opacity: Math.max(0.5, 1 - Math.abs(swipeProgress - 2) * 0.45) }}
                 className="no-scrollbar h-full w-full shrink-0 snap-center overflow-y-auto overscroll-y-contain transition-opacity duration-150"
               >
                 <RecordView
@@ -405,22 +421,6 @@ export function App() {
                   onNotify={showToast}
                   onNavigateTab={navigateToTab}
                   onChangeWakeTargetMode={setWakeTargetMode}
-                />
-              </div>
-
-              {/* Pantalla 2: Tareas */}
-              <div
-                style={{ opacity: Math.max(0.5, 1 - Math.abs(swipeProgress - 2) * 0.45) }}
-                className="no-scrollbar h-full w-full shrink-0 snap-center overflow-y-auto overscroll-y-contain transition-opacity duration-150"
-              >
-                <TasksView
-                  tasks={tasks}
-                  onToggleTask={toggleTask}
-                  onEditTask={setEditingTask}
-                  onDeleteTask={deleteTask}
-                  onAddTasks={addTasks}
-                  onClearCompleted={clearCompletedTasks}
-                  onNotify={showToast}
                 />
               </div>
 
