@@ -123,6 +123,7 @@ function createDefaultStore() {
     claimedDevices: {},
     revokedPassIds: {},
     singleInvites: {},
+    shortCodes: {},
   };
 }
 
@@ -141,6 +142,7 @@ function loadStore() {
         claimedDevices: raw.claimedDevices || {},
         revokedPassIds: raw.revokedPassIds || {},
         singleInvites: raw.singleInvites || {},
+        shortCodes: raw.shortCodes || {},
       };
       return memoryStore;
     }
@@ -322,11 +324,21 @@ export function generateLiveQrInvite(origin, env = process.env, now = Date.now()
     n: crypto.randomBytes(4).toString('hex'),
   };
   const code = signPayload(invitePayload, env);
+  const shortCode = String(crypto.randomInt(100000, 1000000));
+  if (!store.shortCodes) store.shortCodes = {};
+  // Limpiar códigos cortos caducados para mantener ligero el almacén
+  for (const [k, v] of Object.entries(store.shortCodes)) {
+    if (!v || now > v.exp) delete store.shortCodes[k];
+  }
+  store.shortCodes[shortCode] = { code, sid: session.id, exp: invitePayload.exp };
+  persistStore();
+
   const cleanOrigin = String(origin || 'http://localhost:8787').replace(/\/+$/, '');
   const inviteUrl = `${cleanOrigin}/?invite=${encodeURIComponent(code)}`;
 
   return {
     code,
+    shortCode,
     inviteUrl,
     expiresAt: invitePayload.exp,
     rotateInSec: LIVE_QR_ROTATE_SEC,
@@ -383,9 +395,10 @@ export function updateClassSessionSettings({ open, maxSeats, rotateSession }, no
     store.classSession.maxSeats = Math.max(1, Math.min(200, Math.round(maxSeats)));
   }
   if (rotateSession) {
-    // Cambiar sid invalida al instante cualquier QR previo en circulación
+    // Cambiar sid invalida al instante cualquier QR o código manual previo en circulación
     store.classSession.id = `cls_${crypto.randomBytes(4).toString('hex')}`;
     store.classSession.createdAt = now;
+    store.shortCodes = {};
   }
   persistStore();
   return store.classSession;
@@ -431,8 +444,41 @@ export function redeemInviteCode(
 ) {
   const store = loadStore();
 
+  // Normalizar entrada: acepta enlace completo (?invite=...), código corto de 6 dígitos o token directo
+  let resolvedCode = String(code || '').trim();
+  if (/^https?:\/\//i.test(resolvedCode) || resolvedCode.includes('invite=')) {
+    try {
+      const parsedUrl = new URL(
+        resolvedCode.startsWith('http') ? resolvedCode : `https://reca.local/${resolvedCode.replace(/^\/+/, '')}`
+      );
+      const extracted = parsedUrl.searchParams.get('invite');
+      if (extracted) resolvedCode = extracted.trim();
+    } catch {
+      // Continuar con el valor original
+    }
+  }
+
+  const digitsOnly = resolvedCode.replace(/[\s-]+/g, '');
+  if (/^\d{6}$/.test(digitsOnly)) {
+    const entry = store.shortCodes?.[digitsOnly];
+    if (!entry) {
+      const err = new Error('Código manual no válido o caducado. Mira el nuevo código en pantalla.');
+      err.statusCode = 410;
+      err.code = 'INVITE_EXPIRED';
+      throw err;
+    }
+    if (now > entry.exp) {
+      delete store.shortCodes[digitsOnly];
+      const err = new Error('Ese código ya caducó. Introduce el código actual de la pantalla.');
+      err.statusCode = 410;
+      err.code = 'INVITE_EXPIRED';
+      throw err;
+    }
+    resolvedCode = entry.code;
+  }
+
   // 1. Verificar firma del código QR / enlace
-  const invite = verifySignedToken(code, env);
+  const invite = verifySignedToken(resolvedCode, env);
   if (!invite || (invite.t !== 'live' && invite.t !== 'single')) {
     const err = new Error('Enlace de invitación no válido.');
     err.statusCode = 400;

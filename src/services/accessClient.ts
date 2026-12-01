@@ -15,6 +15,7 @@ export interface AccessStatusResponse {
 
 export interface LiveQrResponse {
   code: string;
+  shortCode: string;
   inviteUrl: string;
   expiresAt: number;
   rotateInSec: number;

@@ -599,4 +599,29 @@ describe('server/accessControl (QR anti-foto y prueba de 7 días)', () => {
       )
     ).toThrow(/cerrado/i);
   });
+
+  it('permite activar con código manual de 6 dígitos en directo y lo bloquea al caducar (40s)', () => {
+    resetAccessStoreForTests();
+    const t0 = Date.UTC(2026, 11, 1, 10, 0, 0);
+    const qr = generateLiveQrInvite('https://reca.test', testEnv, t0);
+    expect(qr.shortCode).toMatch(/^\d{6}$/);
+
+    // Funciona con espacios (ej. "482 915") dentro de los 40s
+    const formatted = `${qr.shortCode.slice(0, 3)} ${qr.shortCode.slice(3)}`;
+    const claimed = redeemInviteCode(
+      { code: formatted, studentName: 'Pau', deviceFp: 'galaxy-pau', userAgent: 'Chrome' },
+      testEnv,
+      t0 + 10_000
+    );
+    expect(claimed.pass.name).toBe('Pau');
+
+    // Caduca tras 40s igual que el QR
+    expect(() =>
+      redeemInviteCode(
+        { code: qr.shortCode, studentName: 'Tarde', deviceFp: 'iphone-tarde', userAgent: 'Safari' },
+        testEnv,
+        t0 + LIVE_QR_TTL_MS + 1_000
+      )
+    ).toThrow(/caduc/i);
+  });
 });
