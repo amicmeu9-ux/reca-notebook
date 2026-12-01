@@ -1,5 +1,7 @@
 import { AlertTriangle, CheckCircle2, Info, XCircle } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
+import { AccessGateScreen } from './components/access/AccessGateScreen';
+import { AdminProjectorModal } from './components/access/AdminProjectorModal';
 import { BottomNav } from './components/layout/BottomNav';
 import { TopHeader } from './components/layout/TopHeader';
 import { SettingsAuthModal } from './components/modals/SettingsAuthModal';
@@ -12,6 +14,11 @@ import { WalletView } from './components/views/WalletView';
 import { BRAND_CONFIG, formatCurrencyAmount } from './config/brand';
 import { useNotebookStore } from './hooks/useNotebookStore';
 import { useVoiceCapture } from './hooks/useVoiceCapture';
+import {
+  fetchAccessStatus,
+  formatRemainingTrial,
+  type AccessStatusResponse,
+} from './services/accessClient';
 import {
   fetchAiStatus,
   getSessionGeminiKey,
@@ -59,6 +66,62 @@ export function App() {
   const [wakeTargetMode, setWakeTargetMode] = useState<'quick' | 'brain_dump'>('quick');
   const [lastWakeResult, setLastWakeResult] = useState<AiExtractionResponse | null>(null);
   const [remindersEnabled, setRemindersEnabled] = useState(() => loadRemindersEnabled());
+
+  // Control de acceso de clase (prueba de 7 días por QR anti-foto + Proyector admin)
+  const [accessChecking, setAccessChecking] = useState(true);
+  const [accessState, setAccessState] = useState<AccessStatusResponse>({
+    authorized: false,
+    role: 'guest',
+    status: 'required',
+    expiresAt: null,
+    remainingMs: 0,
+  });
+  const [inviteCode, setInviteCode] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    return new URLSearchParams(window.location.search).get('invite');
+  });
+  const [projectorOpen, setProjectorOpen] = useState(false);
+
+  const refreshAccess = useCallback(async () => {
+    const status = await fetchAccessStatus();
+    setAccessState(status);
+    setAccessChecking(false);
+    return status;
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void refreshAccess().then((status) => {
+      if (!active) return;
+      // Si el alumno ya tiene pase activo y vuelve a escanear otro QR, limpiamos URL sin reiniciar 7 días
+      if (status.authorized && inviteCode) {
+        if (typeof window !== 'undefined') {
+          window.history.replaceState({}, '', `${window.location.pathname}${window.location.hash}`);
+        }
+        setInviteCode(null);
+        if (status.role === 'student') {
+          showToast(
+            `Tu prueba de 7 días ya está activa (te quedan ${formatRemainingTrial(status.remainingMs)}).`,
+            'info'
+          );
+        }
+      }
+      if (
+        status.role === 'admin' &&
+        typeof window !== 'undefined' &&
+        (window.location.hash === '#proyector' || new URLSearchParams(window.location.search).get('proyector') === '1')
+      ) {
+        setProjectorOpen(true);
+      }
+    });
+    const recheckTimer = window.setInterval(() => {
+      void refreshAccess();
+    }, 60_000);
+    return () => {
+      active = false;
+      window.clearInterval(recheckTimer);
+    };
+  }, [inviteCode, refreshAccess, showToast]);
 
   const pagerRef = useRef<HTMLDivElement | null>(null);
   const dragStateRef = useRef<{
@@ -206,8 +269,9 @@ export function App() {
     });
   }, []);
 
-  // Al montar la app, centramos el scroll del pager en la pestaña Grabar (index 2)
+  // Al montar la app o desbloquear el acceso, centramos el scroll del pager en la pestaña Grabar (index 2)
   useEffect(() => {
+    if (!accessState.authorized) return;
     const el = pagerRef.current;
     if (!el) return;
     const initialTimer = setTimeout(() => {
@@ -217,7 +281,7 @@ export function App() {
       });
     }, 50);
     return () => clearTimeout(initialTimer);
-  }, []);
+  }, [accessState.authorized]);
 
   const handlePagerScroll = useCallback(() => {
     const el = pagerRef.current;
@@ -293,6 +357,37 @@ export function App() {
   const pendingCount = tasks.filter((t) => !t.completed).length;
   const geminiReady = serverGeminiReady || sessionKeyExists;
 
+  if (accessChecking) {
+    return (
+      <div className="flex h-[100dvh] w-full items-center justify-center bg-[#0D0D0F] text-xs text-[#8E8E93]">
+        Verificando acceso a {BRAND_CONFIG.appName}...
+      </div>
+    );
+  }
+
+  if (!accessState.authorized) {
+    return (
+      <AccessGateScreen
+        access={accessState}
+        inviteCode={inviteCode}
+        onUnlocked={async (openProjector) => {
+          setInviteCode(null);
+          const next = await refreshAccess();
+          if (openProjector && next.role === 'admin') {
+            setProjectorOpen(true);
+          } else if (next.role === 'student') {
+            showToast('¡Prueba gratuita de 7 días activada! Bienvenido a Reca.', 'success');
+          }
+        }}
+      />
+    );
+  }
+
+  const trialLabel =
+    accessState.role === 'student' && accessState.remainingMs
+      ? formatRemainingTrial(accessState.remainingMs)
+      : null;
+
   const ToastIcon =
     toast?.tone === 'success'
       ? CheckCircle2
@@ -321,6 +416,9 @@ export function App() {
           user={user}
           firebaseReady={isFirebaseConfigured}
           geminiReady={geminiReady}
+          isAdmin={accessState.role === 'admin'}
+          trialLabel={trialLabel}
+          onOpenProjector={() => setProjectorOpen(true)}
           onOpenWallet={() => navigateToTab(4)}
           onOpenSettings={() => setSettingsOpen(true)}
         />
@@ -473,6 +571,12 @@ export function App() {
         task={editingTask}
         onClose={() => setEditingTask(null)}
         onSave={updateTask}
+      />
+
+      <AdminProjectorModal
+        open={projectorOpen}
+        onClose={() => setProjectorOpen(false)}
+        onNotify={showToast}
       />
 
       <SettingsAuthModal

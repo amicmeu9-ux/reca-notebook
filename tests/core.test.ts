@@ -29,6 +29,17 @@ import {
   handleCreateCheckoutSession,
   verifyStripeSignature,
 } from '../server/paymentsHandler.mjs';
+import {
+  LIVE_QR_TTL_MS,
+  TRIAL_DURATION_MS,
+  createSingleUseInvite,
+  generateLiveQrInvite,
+  redeemInviteCode,
+  resetAccessStoreForTests,
+  revokeStudentPass,
+  updateClassSessionSettings,
+  verifyAccessStatus,
+} from '../server/accessControl.mjs';
 import crypto from 'node:crypto';
 
 describe('Brand & Currency', () => {
@@ -469,5 +480,123 @@ describe('paymentsHandler helpers', () => {
     await expect(handleCreateCheckoutSession({ packId: 'inexistente' }, {})).rejects.toThrow(
       'Paquete de recarga no válido'
     );
+  });
+});
+
+describe('server/accessControl (QR anti-foto y prueba de 7 días)', () => {
+  const testEnv = { ACCESS_SECRET: 'test-salesians-secret', ADMIN_PIN: '2026' };
+
+  it('activa pase de 7 días con QR en directo y rechaza fotos caducadas tras 40s', () => {
+    resetAccessStoreForTests();
+    const t0 = Date.UTC(2026, 11, 1, 10, 0, 0);
+    const qr = generateLiveQrInvite('https://reca.test', testEnv, t0);
+
+    // Alumno 1 escanea en directo (5s después) -> OK, 7 días exactos
+    const res = redeemInviteCode(
+      {
+        code: qr.code,
+        studentName: 'Marc',
+        deviceFp: 'iphone-marc-1',
+        userAgent: 'Safari/18',
+      },
+      testEnv,
+      t0 + 5_000
+    );
+    expect(res.alreadyActive).toBe(false);
+    expect(res.pass.expiresAt - res.pass.issuedAt).toBe(TRIAL_DURATION_MS);
+
+    // Alguien hizo foto del QR y la intenta escanear 45s después -> RECHAZADO
+    expect(() =>
+      redeemInviteCode(
+        {
+          code: qr.code,
+          studentName: 'FotoAmigo',
+          deviceFp: 'android-amigo-2',
+          userAgent: 'Chrome/130',
+        },
+        testEnv,
+        t0 + LIVE_QR_TTL_MS + 5_000
+      )
+    ).toThrow(/caducado/i);
+  });
+
+  it('impide que un mismo dispositivo reinicie los 7 días tras caducar o volver a escanear', () => {
+    resetAccessStoreForTests();
+    const t0 = Date.UTC(2026, 11, 1, 10, 0, 0);
+    const qr1 = generateLiveQrInvite('https://reca.test', testEnv, t0);
+
+    const first = redeemInviteCode(
+      { code: qr1.code, studentName: 'Lucía', deviceFp: 'pixel-lucia', userAgent: 'Chrome' },
+      testEnv,
+      t0 + 1_000
+    );
+
+    // 8 días después su pase está caducado y escanea un QR nuevo en directo -> BLOQUEADO
+    const tAfter8Days = t0 + TRIAL_DURATION_MS + 24 * 60 * 60 * 1000;
+    const statusExpired = verifyAccessStatus(
+      { headers: { 'x-reca-pass': first.token } },
+      testEnv,
+      tAfter8Days
+    );
+    expect(statusExpired.authorized).toBe(false);
+    expect(statusExpired.status).toBe('expired');
+
+    const qr2 = generateLiveQrInvite('https://reca.test', testEnv, tAfter8Days);
+    expect(() =>
+      redeemInviteCode(
+        {
+          code: qr2.code,
+          studentName: 'Lucía otra vez',
+          deviceFp: 'pixel-lucia',
+          userAgent: 'Chrome',
+          existingPassToken: first.token,
+        },
+        testEnv,
+        tAfter8Days + 1_000
+      )
+    ).toThrow(/7 días/i);
+  });
+
+  it('quema enlaces de 1 solo uso tras el primer dispositivo y respeta puerta cerrada / revocación', () => {
+    resetAccessStoreForTests();
+    const t0 = Date.UTC(2026, 11, 1, 10, 0, 0);
+    const single = createSingleUseInvite('Profe', 'https://reca.test', testEnv, t0);
+
+    const claimed = redeemInviteCode(
+      { code: single.code, studentName: 'Profe', deviceFp: 'ipad-profe', userAgent: 'Safari' },
+      testEnv,
+      t0 + 2_000
+    );
+    expect(claimed.pass.name).toBe('Profe');
+
+    // Segundo dispositivo con el mismo enlace de 1 uso -> BLOQUEADO
+    expect(() =>
+      redeemInviteCode(
+        { code: single.code, studentName: 'Intruso', deviceFp: 'pc-intruso', userAgent: 'Edge' },
+        testEnv,
+        t0 + 3_000
+      )
+    ).toThrow(/1 solo uso/i);
+
+    // Revocar pase -> deja de estar autorizado inmediatamente
+    revokeStudentPass(claimed.pass.passId);
+    const revokedStatus = verifyAccessStatus(
+      { headers: { 'x-reca-pass': claimed.token } },
+      testEnv,
+      t0 + 5_000
+    );
+    expect(revokedStatus.authorized).toBe(false);
+    expect(revokedStatus.status).toBe('revoked');
+
+    // Cerrar puerta de clase -> bloquea QRs en directo
+    updateClassSessionSettings({ open: false }, t0 + 6_000);
+    const qrClosed = generateLiveQrInvite('https://reca.test', testEnv, t0 + 7_000);
+    expect(() =>
+      redeemInviteCode(
+        { code: qrClosed.code, studentName: 'Tarde', deviceFp: 'movil-tarde', userAgent: 'Chrome' },
+        testEnv,
+        t0 + 8_000
+      )
+    ).toThrow(/cerrado/i);
   });
 });

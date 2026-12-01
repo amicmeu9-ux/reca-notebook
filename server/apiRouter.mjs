@@ -1,4 +1,19 @@
 import {
+  ADMIN_COOKIE_NAME,
+  PASS_COOKIE_NAME,
+  buildSetCookieHeader,
+  createSingleUseInvite,
+  extractTokensFromRequest,
+  generateLiveQrInvite,
+  getAdminDashboardSummary,
+  issueAdminSession,
+  redeemInviteCode,
+  revokeStudentPass,
+  updateClassSessionSettings,
+  verifyAccessStatus,
+  verifyAdminRequest,
+} from './accessControl.mjs';
+import {
   handleBrainDumpRequest,
   handleQuickVoiceRequest,
   handleScanImageRequest,
@@ -87,6 +102,14 @@ function resolveRequestOrigin(req, env) {
   return host ? `${proto}://${host}` : 'http://localhost:5173';
 }
 
+function isSecureRequest(req) {
+  const proto = String(req.headers?.['x-forwarded-proto'] || '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase();
+  return proto === 'https' || Boolean(req.socket?.encrypted);
+}
+
 function getClientIp(req) {
   return String(req.headers?.['x-forwarded-for'] || req.socket?.remoteAddress || 'local')
     .split(',')[0]
@@ -131,6 +154,31 @@ export async function handleApiRequest(req, res, options = {}) {
       return true;
     }
 
+    if (req.method === 'GET' && pathname === '/api/access/status') {
+      const status = verifyAccessStatus(req, env);
+      sendJson(res, 200, status);
+      return true;
+    }
+
+    if (req.method === 'GET' && pathname === '/api/access/admin/qr') {
+      if (!verifyAdminRequest(req, env)) {
+        sendJson(res, 401, { code: 'ADMIN_REQUIRED', error: 'Acceso solo para el creador.' });
+        return true;
+      }
+      const qr = generateLiveQrInvite(resolveRequestOrigin(req, env), env);
+      sendJson(res, 200, qr);
+      return true;
+    }
+
+    if (req.method === 'GET' && pathname === '/api/access/admin/summary') {
+      if (!verifyAdminRequest(req, env)) {
+        sendJson(res, 401, { code: 'ADMIN_REQUIRED', error: 'Acceso solo para el creador.' });
+        return true;
+      }
+      sendJson(res, 200, getAdminDashboardSummary());
+      return true;
+    }
+
     if (req.method === 'POST' && pathname === '/api/payments/webhook') {
       const rawBody = await readRawBody(req, 2 * 1024 * 1024);
       const signatureHeader = String(req.headers?.['stripe-signature'] || '');
@@ -144,7 +192,102 @@ export async function handleApiRequest(req, res, options = {}) {
       return true;
     }
 
+    if (pathname === '/api/access/redeem') {
+      const body = await readJsonBody(req);
+      const { passToken } = extractTokensFromRequest(req);
+      const result = redeemInviteCode(
+        {
+          code: body.code,
+          studentName: body.studentName,
+          deviceFp: body.deviceFp,
+          userAgent: req.headers?.['user-agent'] || '',
+          existingPassToken: passToken,
+        },
+        env
+      );
+      res.setHeader(
+        'Set-Cookie',
+        buildSetCookieHeader(PASS_COOKIE_NAME, result.token, {
+          maxAgeSec: 365 * 24 * 60 * 60,
+          secure: isSecureRequest(req),
+        })
+      );
+      sendJson(res, 200, { ok: true, ...result });
+      return true;
+    }
+
+    if (pathname === '/api/access/admin/login') {
+      const body = await readJsonBody(req);
+      const { token, payload } = issueAdminSession(body.pin, env);
+      const secure = isSecureRequest(req);
+      res.setHeader('Set-Cookie', [
+        buildSetCookieHeader(ADMIN_COOKIE_NAME, token, { maxAgeSec: 90 * 24 * 60 * 60, secure }),
+        buildSetCookieHeader(PASS_COOKIE_NAME, token, { maxAgeSec: 90 * 24 * 60 * 60, secure }),
+      ]);
+      sendJson(res, 200, { ok: true, token, role: 'admin', name: payload.name });
+      return true;
+    }
+
+    if (pathname === '/api/access/admin/logout') {
+      const secure = isSecureRequest(req);
+      res.setHeader('Set-Cookie', [
+        buildSetCookieHeader(ADMIN_COOKIE_NAME, '', { maxAgeSec: 0, secure }),
+        buildSetCookieHeader(PASS_COOKIE_NAME, '', { maxAgeSec: 0, secure }),
+      ]);
+      sendJson(res, 200, { ok: true });
+      return true;
+    }
+
+    if (pathname === '/api/access/admin/session') {
+      if (!verifyAdminRequest(req, env)) {
+        sendJson(res, 401, { code: 'ADMIN_REQUIRED', error: 'Acceso solo para el creador.' });
+        return true;
+      }
+      const body = await readJsonBody(req);
+      const session = updateClassSessionSettings({
+        open: typeof body.open === 'boolean' ? body.open : undefined,
+        maxSeats: typeof body.maxSeats === 'number' ? body.maxSeats : undefined,
+        rotateSession: Boolean(body.rotateSession),
+      });
+      sendJson(res, 200, { ok: true, session });
+      return true;
+    }
+
+    if (pathname === '/api/access/admin/single-invite') {
+      if (!verifyAdminRequest(req, env)) {
+        sendJson(res, 401, { code: 'ADMIN_REQUIRED', error: 'Acceso solo para el creador.' });
+        return true;
+      }
+      const body = await readJsonBody(req);
+      const invite = createSingleUseInvite(body.label, resolveRequestOrigin(req, env), env);
+      sendJson(res, 200, { ok: true, invite });
+      return true;
+    }
+
+    if (pathname === '/api/access/admin/revoke') {
+      if (!verifyAdminRequest(req, env)) {
+        sendJson(res, 401, { code: 'ADMIN_REQUIRED', error: 'Acceso solo para el creador.' });
+        return true;
+      }
+      const body = await readJsonBody(req);
+      revokeStudentPass(body.passId);
+      sendJson(res, 200, { ok: true });
+      return true;
+    }
+
     if (pathname.startsWith('/api/ai/')) {
+      const access = verifyAccessStatus(req, env);
+      if (!access.authorized) {
+        sendJson(res, 403, {
+          code: access.status === 'expired' ? 'TRIAL_EXPIRED' : 'ACCESS_REQUIRED',
+          error:
+            access.status === 'expired'
+              ? 'Tu prueba gratuita de 7 días ha finalizado.'
+              : 'Necesitas escanear la invitación de clase para usar Reca.',
+        });
+        return true;
+      }
+
       if (!checkAiRateLimit(getClientIp(req))) {
         sendJson(res, 429, {
           code: 'RATE_LIMIT',

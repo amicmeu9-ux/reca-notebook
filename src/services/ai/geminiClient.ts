@@ -1,5 +1,6 @@
 import type { AiExtractionResponse } from '../../types/notebook';
 import { getTodayISO } from '../../utils/dateUtils';
+import { getAccessAuthHeaders } from '../accessClient';
 
 const SESSION_KEY_STORAGE = 'notebook_dev_gemini_key';
 
@@ -45,6 +46,7 @@ async function postAi<T>(endpoint: string, body: Record<string, unknown>): Promi
   const overrideKey = getSessionGeminiKey();
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
+    ...getAccessAuthHeaders(),
   };
   if (overrideKey) {
     headers['x-gemini-key'] = overrideKey;
@@ -52,6 +54,7 @@ async function postAi<T>(endpoint: string, body: Record<string, unknown>): Promi
 
   const res = await fetch(endpoint, {
     method: 'POST',
+    credentials: 'same-origin',
     headers,
     body: JSON.stringify({
       ...body,

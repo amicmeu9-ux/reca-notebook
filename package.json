@@ -13,8 +13,10 @@
   },
   "dependencies": {
     "@google/genai": "^2.29.1",
+    "@types/qrcode": "^1.5.6",
     "firebase": "^11.0.0",
     "lucide-react": "^0.460.0",
+    "qrcode": "^1.5.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "zod": "^3.24.1"

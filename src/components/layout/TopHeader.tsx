@@ -1,4 +1,4 @@
-import { Settings2 } from 'lucide-react';
+import { Clock, QrCode, Settings2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { BRAND_CONFIG } from '../../config/brand';
 import type { AppUserProfile } from '../../types/notebook';
@@ -9,12 +9,18 @@ interface TopHeaderProps {
   user: AppUserProfile | null;
   firebaseReady: boolean;
   geminiReady: boolean;
+  isAdmin?: boolean;
+  trialLabel?: string | null;
+  onOpenProjector?: () => void;
   onOpenWallet: () => void;
   onOpenSettings: () => void;
 }
 
 export function TopHeader({
   balance,
+  isAdmin = false,
+  trialLabel = null,
+  onOpenProjector,
   onOpenWallet,
   onOpenSettings,
 }: TopHeaderProps) {
@@ -32,11 +38,34 @@ export function TopHeader({
 
   return (
     <header className="sticky top-0 z-30 flex items-center justify-between border-b border-white/[0.06] bg-[#0D0D0F]/78 px-5 py-3.5 backdrop-blur-2xl">
-      <span className="font-display text-[19px] font-medium text-[#F5F5F7]">
-        {BRAND_CONFIG.appName}
-      </span>
-
       <div className="flex items-center gap-2">
+        <span className="font-display text-[19px] font-medium text-[#F5F5F7]">
+          {BRAND_CONFIG.appName}
+        </span>
+        {trialLabel && !isAdmin && (
+          <span
+            title="Tiempo restante de tu prueba de clase"
+            className="inline-flex items-center gap-1 rounded-full border border-[#FF2E43]/30 bg-[#FF2E43]/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#FF4659]"
+          >
+            <Clock className="h-2.5 w-2.5" aria-hidden="true" />
+            {trialLabel}
+          </span>
+        )}
+      </div>
+
+      <div className="flex items-center gap-1.5">
+        {isAdmin && onOpenProjector && (
+          <button
+            type="button"
+            onClick={onOpenProjector}
+            aria-label="Abrir Proyector QR de clase"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#FF2E43]/35 bg-[#FF2E43]/15 px-3 text-xs font-semibold text-[#FF4659] transition hover:bg-[#FF2E43]/25 active:scale-95"
+          >
+            <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>QR</span>
+          </button>
+        )}
+
         <button
           type="button"
           onClick={onOpenSettings}
