@@ -1,7 +1,5 @@
-const CACHE_NAME = 'reca-shell-v5';
+const CACHE_NAME = 'reca-shell-v6';
 const SHELL_ASSETS = [
-  '/',
-  '/index.html',
   '/manifest.webmanifest',
   '/icon.svg',
   '/icon-192.png',
@@ -34,6 +32,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (
+    url.pathname === '/sw.js' ||
     url.pathname.startsWith('/api/') ||
     url.pathname.startsWith('/@') ||
     url.pathname.startsWith('/src/') ||
@@ -42,15 +41,10 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Navegación siempre desde red sin caché obsoleta para recibir actualizaciones al instante
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
-        .then((response) => {
-          const clone = response.clone();
-          void caches.open(CACHE_NAME).then((cache) => cache.put('/', clone));
-          return response;
-        })
-        .catch(() => caches.match('/') || caches.match('/index.html'))
+      fetch(request, { cache: 'no-store' }).catch(() => caches.match('/index.html'))
     );
     return;
   }
@@ -59,7 +53,7 @@ self.addEventListener('fetch', (event) => {
     caches.match(request).then((cached) => {
       if (cached) return cached;
       return fetch(request).then((response) => {
-        if (response.ok) {
+        if (response.ok && url.pathname.startsWith('/assets/')) {
           const clone = response.clone();
           void caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
         }
