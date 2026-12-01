@@ -57,6 +57,11 @@ export interface RecordedAudioPayload {
   durationSec: number;
 }
 
+export interface StartRecordingOptions {
+  autoStopOnSilence?: boolean;
+  onAutoStop?: () => void;
+}
+
 interface UseVoiceCaptureOptions {
   onWakeCaptureComplete: (transcript: string) => void;
 }
@@ -87,6 +92,8 @@ export function useVoiceCapture({ onWakeCaptureComplete }: UseVoiceCaptureOption
 
   const manualSpeechRef = useRef<SpeechRecognitionLike | null>(null);
   const manualTranscriptRef = useRef<string>('');
+  const manualSilenceTimerRef = useRef<number | null>(null);
+  const autoStopTriggeredRef = useRef(false);
 
   const wakeSpeechRef = useRef<SpeechRecognitionLike | null>(null);
   const handsFreeEnabledRef = useRef(false);
@@ -193,7 +200,7 @@ export function useVoiceCapture({ onWakeCaptureComplete }: UseVoiceCaptureOption
             if (wakeSilenceTimerRef.current !== null) {
               window.clearTimeout(wakeSilenceTimerRef.current);
             }
-            wakeSilenceTimerRef.current = window.setTimeout(finalizeWakeCapture, trailing ? 2200 : 4500);
+            wakeSilenceTimerRef.current = window.setTimeout(finalizeWakeCapture, trailing ? 1100 : 3200);
           } else if (event.results[i].isFinal) {
             sessionProcessedIdx = i + 1;
           }
@@ -220,7 +227,9 @@ export function useVoiceCapture({ onWakeCaptureComplete }: UseVoiceCaptureOption
           if (wakeSilenceTimerRef.current !== null) {
             window.clearTimeout(wakeSilenceTimerRef.current);
           }
-          wakeSilenceTimerRef.current = window.setTimeout(finalizeWakeCapture, 2100);
+          const lastResult = event.results[event.results.length - 1];
+          const silenceDelay = lastResult?.isFinal ? 750 : 1100;
+          wakeSilenceTimerRef.current = window.setTimeout(finalizeWakeCapture, silenceDelay);
         }
       }
     };
@@ -280,11 +289,16 @@ export function useVoiceCapture({ onWakeCaptureComplete }: UseVoiceCaptureOption
     [startHandsFreeLoop, stopHandsFreeInternal]
   );
 
-  const startRecording = useCallback(async () => {
+  const startRecording = useCallback(async (options?: StartRecordingOptions) => {
     setMicError(null);
     if (handsFreeEnabledRef.current) {
       stopHandsFreeInternal();
     }
+    if (manualSilenceTimerRef.current !== null) {
+      window.clearTimeout(manualSilenceTimerRef.current);
+      manualSilenceTimerRef.current = null;
+    }
+    autoStopTriggeredRef.current = false;
 
     if (!navigator.mediaDevices?.getUserMedia) {
       setMicError('Este navegador no permite grabar audio desde el micrófono.');
@@ -374,6 +388,20 @@ export function useVoiceCapture({ onWakeCaptureComplete }: UseVoiceCaptureOption
             const clean = full.trim();
             manualTranscriptRef.current = clean;
             setLiveTranscript(clean);
+
+            // Auto-parada rápida al detectar silencio tras hablar (modo Nota rápida)
+            if (options?.autoStopOnSilence && clean.length >= 4 && !autoStopTriggeredRef.current) {
+              if (manualSilenceTimerRef.current !== null) {
+                window.clearTimeout(manualSilenceTimerRef.current);
+              }
+              const lastResult = event.results[event.results.length - 1];
+              const delayMs = lastResult?.isFinal ? 850 : 1250;
+              manualSilenceTimerRef.current = window.setTimeout(() => {
+                if (autoStopTriggeredRef.current) return;
+                autoStopTriggeredRef.current = true;
+                options.onAutoStop?.();
+              }, delayMs);
+            }
           };
           sr.start();
           manualSpeechRef.current = sr;
@@ -395,6 +423,12 @@ export function useVoiceCapture({ onWakeCaptureComplete }: UseVoiceCaptureOption
   }, [stopHandsFreeInternal]);
 
   const stopRecording = useCallback(async (): Promise<RecordedAudioPayload | null> => {
+    if (manualSilenceTimerRef.current !== null) {
+      window.clearTimeout(manualSilenceTimerRef.current);
+      manualSilenceTimerRef.current = null;
+    }
+    autoStopTriggeredRef.current = true;
+
     if (!mediaRecorderRef.current) {
       setIsRecording(false);
       return null;
@@ -417,6 +451,28 @@ export function useVoiceCapture({ onWakeCaptureComplete }: UseVoiceCaptureOption
     const recorder = mediaRecorderRef.current;
     mediaRecorderRef.current = null;
     const durationSec = Math.max(1, Math.round((Date.now() - startedAtRef.current) / 1000));
+    const transcript = manualTranscriptRef.current.trim();
+
+    // Ruta ultrarrápida: si ya hay transcripción en vivo clara, evitamos esperar al MediaRecorder y Base64
+    if (transcript.length >= 4) {
+      try {
+        if (recorder.state !== 'inactive') {
+          recorder.stop();
+        }
+      } catch {
+        // ignore
+      }
+      if (mediaStreamRef.current) {
+        mediaStreamRef.current.getTracks().forEach((t) => t.stop());
+        mediaStreamRef.current = null;
+      }
+      cleanupAudioMeter();
+      setIsRecording(false);
+      return {
+        transcript,
+        durationSec,
+      };
+    }
 
     const audioBlob = await new Promise<Blob>((resolve) => {
       recorder.onstop = () => {
@@ -440,7 +496,7 @@ export function useVoiceCapture({ onWakeCaptureComplete }: UseVoiceCaptureOption
     return {
       audioBase64,
       mimeType: recorderMimeRef.current,
-      transcript: manualTranscriptRef.current.trim(),
+      transcript,
       durationSec,
     };
   }, [cleanupAudioMeter]);
@@ -448,6 +504,7 @@ export function useVoiceCapture({ onWakeCaptureComplete }: UseVoiceCaptureOption
   useEffect(() => {
     return () => {
       if (timerRef.current !== null) window.clearInterval(timerRef.current);
+      if (manualSilenceTimerRef.current !== null) window.clearTimeout(manualSilenceTimerRef.current);
       if (mediaStreamRef.current) {
         mediaStreamRef.current.getTracks().forEach((t) => t.stop());
       }

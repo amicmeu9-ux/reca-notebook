@@ -8,9 +8,13 @@ import {
   Send,
   Square,
 } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { BRAND_CONFIG, formatCurrencyAmount } from '../../config/brand';
-import type { HandsFreeStatus, RecordedAudioPayload } from '../../hooks/useVoiceCapture';
+import type {
+  HandsFreeStatus,
+  RecordedAudioPayload,
+  StartRecordingOptions,
+} from '../../hooks/useVoiceCapture';
 import { processBrainDumpAi, processQuickVoiceAi } from '../../services/ai/geminiClient';
 import type {
   AiExtractionResponse,
@@ -37,7 +41,7 @@ interface RecordViewProps {
   handsFreeStatus: HandsFreeStatus;
   handsFreeBuffer: string;
   lastWakeResult: AiExtractionResponse | null;
-  onStartRecording: () => Promise<void>;
+  onStartRecording: (options?: StartRecordingOptions) => Promise<void>;
   onStopRecording: () => Promise<RecordedAudioPayload | null>;
   onToggleHandsFree: (next?: boolean) => void;
   onClearMicError: () => void;
@@ -81,6 +85,8 @@ export function RecordView({
   const [processing, setProcessing] = useState(false);
   const [manualText, setManualText] = useState('');
   const [latestResult, setLatestResult] = useState<AiExtractionResponse | null>(null);
+  const stoppingRef = useRef(false);
+  const stopAndProcessRef = useRef<() => Promise<void>>(async () => {});
 
   const activeCost =
     mode === 'quick' ? BRAND_CONFIG.costs.quickVoice : BRAND_CONFIG.costs.brainDump;
@@ -146,6 +152,33 @@ export function RecordView({
     }
   };
 
+  const stopAndProcess = async () => {
+    if (stoppingRef.current || processing) return;
+    stoppingRef.current = true;
+    try {
+      const recorded = await onStopRecording();
+      if (!recorded) return;
+
+      const cleanText = recorded.transcript?.trim() || '';
+      const hasLiveText = cleanText.length >= 4;
+
+      if (!cleanText && !recorded.audioBase64) {
+        onNotify('No se capturó audio suficiente. Intenta hablar de nuevo.', 'warning');
+        return;
+      }
+
+      // Envía solo texto si ya tenemos transcripción en vivo para ahorrar 1-3s de subida/codificación
+      await executeCapture({
+        text: cleanText || undefined,
+        audioBase64: hasLiveText ? undefined : recorded.audioBase64,
+        mimeType: hasLiveText ? undefined : recorded.mimeType,
+      });
+    } finally {
+      stoppingRef.current = false;
+    }
+  };
+  stopAndProcessRef.current = stopAndProcess;
+
   const handleMicPress = async () => {
     onClearMicError();
     if (processing) return;
@@ -158,23 +191,16 @@ export function RecordView({
         );
         return;
       }
-      await onStartRecording();
+      await onStartRecording({
+        autoStopOnSilence: mode === 'quick',
+        onAutoStop: () => {
+          void stopAndProcessRef.current();
+        },
+      });
       return;
     }
 
-    const recorded = await onStopRecording();
-    if (!recorded) return;
-
-    if (!recorded.transcript && !recorded.audioBase64) {
-      onNotify('No se capturó audio suficiente. Intenta hablar de nuevo.', 'warning');
-      return;
-    }
-
-    await executeCapture({
-      text: recorded.transcript || undefined,
-      audioBase64: recorded.audioBase64,
-      mimeType: recorded.mimeType,
-    });
+    await stopAndProcess();
   };
 
   const handleManualSubmit = async (e: FormEvent) => {

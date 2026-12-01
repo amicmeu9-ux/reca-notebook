@@ -1,8 +1,18 @@
 import { GoogleGenAI } from '@google/genai';
 
-const MODEL_ID = 'gemini-3.8-flash';
-const FALLBACK_MODELS = [MODEL_ID, 'gemini-3-flash-preview', 'gemini-3.1-flash-lite'];
-const REQUEST_TIMEOUT_MS = 18_000;
+const MODEL_ID = 'gemini-3.1-flash-lite';
+const FALLBACK_MODELS = [MODEL_ID, 'gemini-2.5-flash-lite', 'gemini-2.5-flash'];
+const REQUEST_TIMEOUT_MS = 10_000;
+
+const geminiClientCache = new Map();
+function getGeminiClient(apiKey) {
+  let client = geminiClientCache.get(apiKey);
+  if (!client) {
+    client = new GoogleGenAI({ apiKey });
+    geminiClientCache.set(apiKey, client);
+  }
+  return client;
+}
 
 const SUPPORTED_AUDIO_MIMES = new Set([
   'audio/wav',
@@ -436,7 +446,7 @@ export function shouldFallbackModelError(err) {
 }
 
 async function runGeminiStructured({ apiKey, input }) {
-  const client = new GoogleGenAI({ apiKey });
+  const client = getGeminiClient(apiKey);
   let lastErr = null;
 
   for (let i = 0; i < FALLBACK_MODELS.length; i += 1) {
@@ -489,19 +499,17 @@ export async function handleQuickVoiceRequest(payload, serverApiKey) {
     return demoQuickVoice(text, todayISO);
   }
 
-  const prompt = `Eres el asistente de la app "Reca" para estudiantes del instituto Salesians (especialmente ciclo de Comercio y Marketing).
-Hoy es ${todayISO}.
-Materias típicas del ciclo: SAC (Servei Atenció al Client), Compres (Processos de venda i compres), Venda Tècnica, Comerç Electrònic, Dinamització punt de venda (M1223), Magatzem (1228), Màrqueting (Mòdul 1231), IPO / FOL, Sostenibilitat, Anglès (0156), Català.
-El usuario puede hablar en catalán, español o mezclar ambos.
-Convierte esta nota de voz rápida en exactamente UNA tarea clara.
-Reglas para title: resumen limpio y muy corto (máximo 2 a 5 palabras, sin "tengo que", "recordar" ni fechas/horas repetidas en el título; coloca los detalles extra en notes).
-Calcula dueDate (YYYY-MM-DD) si se menciona hoy, mañana, un día de la semana o fecha (si no menciona fecha, usa ${todayISO} si suena para hoy o null si es atemporal).
-Clasifica en exactamente una categoría: "Estudios", "Casa" o "Personal". Si es sobre una materia escolar, usa siempre "Estudios".
-Marca isExam=true solo si habla de un examen, parcial, control o prueba evaluable.${
-    text ? `\nTexto dictado: "${text}"` : ''
-  }`;
+  const prompt = `Asistente Reca (Salesians 1r Comerç: SAC, Compres 1229, Venda Tècnica, Comerç Electrònic, Dinamització M1223, Magatzem 1228, Màrqueting 1231, IPO, Sostenibilitat, Anglès 0156, Català). ES/CA. Hoy: ${todayISO}.
+Extrae EXACTAMENTE 1 tarea clara:
+- title: 2-5 palabras limpias, sin "tengo que" ni fechas/horas.
+- category: "Estudios" (si es asignatura/instituto), "Casa" o "Personal".
+- dueDate: YYYY-MM-DD según ${todayISO} (o null si atemporal).
+- dueTime: HH:mm o null.
+- isExam: true solo si es examen/parcial/control/test.
+- notes: detalle breve opcional o null.${text ? `\nTexto: "${text}"` : ''}`;
 
-  const input = hasAudio
+  const shouldSendAudio = hasAudio && text.length < 4;
+  const input = shouldSendAudio
     ? [
         { type: 'text', text: prompt },
         {
@@ -543,23 +551,17 @@ export async function handleBrainDumpRequest(payload, serverApiKey) {
     return demoBrainDump(transcript, todayISO);
   }
 
-  const prompt = `Eres el motor de IA de la app "Reca" para estudiantes del instituto Salesians (ciclo de Comercio y Marketing).
-Hoy es ${todayISO}.
-Materias típicas del ciclo: SAC (Servei Atenció al Client), Compres (1229), Venda Tècnica, Comerç Electrònic, Dinamització (M1223), Magatzem (1228), Màrqueting (1231), IPO / FOL, Sostenibilitat, Anglès (0156), Català.
-El usuario puede hablar en catalán, español o mezclar ambos.
-El usuario ha hecho un vaciado mental largo mezclando varias tareas, exámenes, recados o planes.
-Separa TODAS las acciones distintas en tarjetas individuales claras.
-Para cada tarea:
-- title: resumen limpio y muy corto (2 a 5 palabras, p. ej. "Examen SAC", "Entregar treball Compres", "Comprar cartolines"; sin "tengo que" ni fechas/horas en el título).
-- category: exactamente "Estudios", "Casa" o "Personal".
-- dueDate: fecha exacta YYYY-MM-DD si menciona día relativo o fecha (usa ${todayISO} como referencia), o null.
-- dueTime: hora HH:mm si la menciona, o null.
-- isExam: true si es examen, parcial, control o prueba.
-- notes: detalles útiles como asignatura, aula o lista breve, o null.${
-    transcript ? `\nTranscripción auxiliar del navegador: "${transcript}"` : ''
-  }`;
+  const prompt = `Asistente Reca (Salesians 1r Comerç: SAC, Compres 1229, Venda Tècnica, Comerç Electrònic, Dinamització M1223, Magatzem 1228, Màrqueting 1231, IPO, Sostenibilitat, Anglès 0156, Català). ES/CA. Hoy: ${todayISO}.
+Separa TODAS las tareas/exámenes/recados distintos en tarjetas individuales:
+- title: 2-5 palabras limpias, sin "tengo que" ni fechas/horas.
+- category: "Estudios" (asignaturas/instituto), "Casa" o "Personal".
+- dueDate: YYYY-MM-DD según ${todayISO} o null.
+- dueTime: HH:mm o null.
+- isExam: true si es examen/parcial/control.
+- notes: detalle breve opcional o null.${transcript ? `\nTexto: "${transcript}"` : ''}`;
 
-  const input = hasAudio
+  const shouldSendAudio = hasAudio && transcript.length < 4;
+  const input = shouldSendAudio
     ? [
         { type: 'text', text: prompt },
         {
