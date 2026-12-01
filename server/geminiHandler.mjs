@@ -550,15 +550,23 @@ Extrae EXACTAMENTE 1 tarea clara:
       ]
     : prompt;
 
-  const parsed = await runGeminiStructured({ apiKey, input });
-  const tasks = sanitizeTasks(parsed.tasks, todayISO);
-  return {
-    mode: 'gemini',
-    model: parsed._model || MODEL_ID,
-    summary: parsed.summary || 'Nota rápida estructurada con Gemini.',
-    transcript: parsed.transcript || text,
-    tasks: tasks.slice(0, 1),
-  };
+  try {
+    const parsed = await runGeminiStructured({ apiKey, input });
+    const tasks = sanitizeTasks(parsed.tasks, todayISO);
+    return {
+      mode: 'gemini',
+      model: parsed._model || MODEL_ID,
+      summary: parsed.summary || 'Nota rápida estructurada con Gemini.',
+      transcript: parsed.transcript || text,
+      tasks: tasks.slice(0, 1),
+    };
+  } catch (err) {
+    // Si la API se satura o tarda demasiado pero ya tenemos texto transcrito, no perdemos la nota
+    if (text && shouldFallbackModelError(err)) {
+      return demoQuickVoice(text, todayISO);
+    }
+    throw err;
+  }
 }
 
 export async function handleBrainDumpRequest(payload, serverApiKey) {
