@@ -1,8 +1,9 @@
 import { GoogleGenAI } from '@google/genai';
 
 const MODEL_ID = 'gemini-3.1-flash-lite';
-const FALLBACK_MODELS = [MODEL_ID, 'gemini-3.8-flash', 'gemini-3-flash-preview'];
+const FALLBACK_MODELS = [MODEL_ID, 'gemini-3-flash-preview'];
 const REQUEST_TIMEOUT_MS = 12_000;
+const QUICK_VOICE_TEXT_TIMEOUT_MS = 3_500;
 
 const geminiClientCache = new Map();
 function getGeminiClient(apiKey) {
@@ -458,13 +459,13 @@ function toGenerateContentContents(input) {
   });
 }
 
-async function runGeminiStructured({ apiKey, input }) {
+async function runGeminiStructured({ apiKey, input, timeoutMs = REQUEST_TIMEOUT_MS, models = FALLBACK_MODELS }) {
   const client = getGeminiClient(apiKey);
   const contents = toGenerateContentContents(input);
   let lastErr = null;
 
-  for (let i = 0; i < FALLBACK_MODELS.length; i += 1) {
-    const model = FALLBACK_MODELS[i];
+  for (let i = 0; i < models.length; i += 1) {
+    const model = models[i];
     try {
       const config = {
         responseMimeType: 'application/json',
@@ -475,7 +476,7 @@ async function runGeminiStructured({ apiKey, input }) {
       }
 
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+      const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
       let response;
       try {
         response = await client.models.generateContent({
@@ -499,7 +500,7 @@ async function runGeminiStructured({ apiKey, input }) {
       return { ...parsed, _model: model };
     } catch (err) {
       lastErr = err;
-      const hasNext = i < FALLBACK_MODELS.length - 1;
+      const hasNext = i < models.length - 1;
       if (!hasNext || !shouldFallbackModelError(err)) {
         throw err;
       }
@@ -551,7 +552,13 @@ Extrae EXACTAMENTE 1 tarea clara:
     : prompt;
 
   try {
-    const parsed = await runGeminiStructured({ apiKey, input });
+    // En modo texto rápido usamos un tope de 3.5s sin cascadas largas; si la API se satura cae al parser local al instante
+    const parsed = await runGeminiStructured({
+      apiKey,
+      input,
+      timeoutMs: shouldSendAudio ? REQUEST_TIMEOUT_MS : QUICK_VOICE_TEXT_TIMEOUT_MS,
+      models: shouldSendAudio ? FALLBACK_MODELS : [MODEL_ID],
+    });
     const tasks = sanitizeTasks(parsed.tasks, todayISO);
     return {
       mode: 'gemini',
