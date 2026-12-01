@@ -441,35 +441,61 @@ export function shouldFallbackModelError(err) {
   const msg = String(err?.message || '');
   return (
     name === 'APIConnectionTimeoutError' ||
-    /timed out|timeout|high demand|deadline expired|unavailable|not found/i.test(msg)
+    name === 'AbortError' ||
+    /timed out|timeout|aborted|high demand|deadline expired|unavailable|not found/i.test(msg)
   );
+}
+
+function toGenerateContentContents(input) {
+  if (typeof input === 'string') return input;
+  if (!Array.isArray(input)) return String(input || '');
+  return input.map((part) => {
+    if (part.type === 'text') return { text: part.text };
+    if (part.type === 'audio' || part.type === 'image') {
+      return { inlineData: { data: part.data, mimeType: part.mime_type } };
+    }
+    return { text: String(part?.text || '') };
+  });
 }
 
 async function runGeminiStructured({ apiKey, input }) {
   const client = getGeminiClient(apiKey);
+  const contents = toGenerateContentContents(input);
   let lastErr = null;
 
   for (let i = 0; i < FALLBACK_MODELS.length; i += 1) {
     const model = FALLBACK_MODELS[i];
     try {
-      const createPayload = {
-        model,
-        input,
-        response_format: {
-          type: 'text',
-          mime_type: 'application/json',
-          schema: EXTRACTION_SCHEMA,
-        },
+      const config = {
+        responseMimeType: 'application/json',
+        responseJsonSchema: EXTRACTION_SCHEMA,
       };
       if (model === 'gemini-3.1-flash-lite') {
-        createPayload.generation_config = { thinking_level: 'minimal' };
+        config.thinkingConfig = { thinkingLevel: 'MINIMAL' };
       }
-      const interaction = await client.interactions.create(createPayload, {
-        timeout: REQUEST_TIMEOUT_MS,
-        maxRetries: 0,
-      });
 
-      const parsed = parseStructuredInteractionOutput(interaction);
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+      let response;
+      try {
+        response = await client.models.generateContent({
+          model,
+          contents,
+          config: { ...config, abortSignal: controller.signal },
+        });
+      } finally {
+        clearTimeout(timeoutId);
+      }
+
+      const rawText = String(response?.text || '').trim();
+      if (!rawText) {
+        throw new Error('Gemini devolvió una respuesta vacía.');
+      }
+      const cleanJson = rawText
+        .replace(/^```(?:json)?\s*/i, '')
+        .replace(/\s*```$/i, '')
+        .trim();
+      const parsed = JSON.parse(cleanJson);
       return { ...parsed, _model: model };
     } catch (err) {
       lastErr = err;
