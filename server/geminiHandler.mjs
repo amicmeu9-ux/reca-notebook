@@ -1,8 +1,8 @@
 import { GoogleGenAI } from '@google/genai';
 
 const MODEL_ID = 'gemini-3.1-flash-lite';
-const FALLBACK_MODELS = [MODEL_ID, 'gemini-2.5-flash-lite', 'gemini-2.5-flash'];
-const REQUEST_TIMEOUT_MS = 10_000;
+const FALLBACK_MODELS = [MODEL_ID, 'gemini-3.8-flash', 'gemini-3-flash-preview'];
+const REQUEST_TIMEOUT_MS = 12_000;
 
 const geminiClientCache = new Map();
 function getGeminiClient(apiKey) {
@@ -167,7 +167,7 @@ function nextWeekdayISO(baseISO, targetWeekday) {
 function inferCategory(text) {
   const lower = text.toLowerCase();
   if (
-    /\b(examen|parcial|práctica|practica|entrega|estudiar|repasar|tema|apuntes|clase|universidad|instituto|matemáticas|matematicas|física|fisica|historia|química|quimica|álgebra|algebra|cálculo|calculo|inglés|ingles|proyecto|trabajo|exposición|exposicion|profesor|profe|aula|tutoría|tutoria|pdf|diapositivas|lectura|ejercicios|deberes)\b/i.test(
+    /\b(examen|parcial|práctica|practica|entrega|estudiar|repasar|tema|apuntes|clase|universidad|instituto|salesians|compres|compras|sac|venda|venta|comerç|comercio|dinamització|dinamizacion|magatzem|almacen|almacén|màrqueting|marketing|ipo|fol|sostenibilitat|sostenibilidad|anglès|ingles|inglés|català|catalan|catalán|mòdul|modulo|módulo|optativa|tutoria|tutoría|matemáticas|matematicas|física|fisica|historia|química|quimica|álgebra|algebra|cálculo|calculo|proyecto|trabajo|treball|exposición|exposicion|profesor|profe|aula|pdf|diapositivas|lectura|ejercicios|deberes)\b/i.test(
       lower
     )
   ) {
@@ -452,18 +452,22 @@ async function runGeminiStructured({ apiKey, input }) {
   for (let i = 0; i < FALLBACK_MODELS.length; i += 1) {
     const model = FALLBACK_MODELS[i];
     try {
-      const interaction = await client.interactions.create(
-        {
-          model,
-          input,
-          response_format: {
-            type: 'text',
-            mime_type: 'application/json',
-            schema: EXTRACTION_SCHEMA,
-          },
+      const createPayload = {
+        model,
+        input,
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: EXTRACTION_SCHEMA,
         },
-        { timeout: REQUEST_TIMEOUT_MS, maxRetries: 0 }
-      );
+      };
+      if (model === 'gemini-3.1-flash-lite') {
+        createPayload.generation_config = { thinking_level: 'minimal' };
+      }
+      const interaction = await client.interactions.create(createPayload, {
+        timeout: REQUEST_TIMEOUT_MS,
+        maxRetries: 0,
+      });
 
       const parsed = parseStructuredInteractionOutput(interaction);
       return { ...parsed, _model: model };
