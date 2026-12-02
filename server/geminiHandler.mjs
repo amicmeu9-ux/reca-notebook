@@ -344,10 +344,10 @@ function demoQuickVoice(text, todayISO) {
 }
 
 function demoBrainDump(transcript, todayISO) {
-  const actionVerbLookahead =
-    '(?:tengo|comprar|llamar|estudiar|repasar|hacer|entregar|ir|pedir|limpiar|sacar|preparar|mandar|enviar|revisar|recoger|pagar|reservar|buscar|llevar|terminar|empezar|leer|ordenar)';
+  const clauseLookahead =
+    '(?:tengo|comprar|llamar|estudiar|repasar|hacer|entregar|ir|pedir|limpiar|sacar|preparar|mandar|enviar|revisar|recoger|pagar|reservar|buscar|llevar|terminar|acabar|empezar|leer|ordenar|examen|parcial|entrega|el\\s+(?:lunes|martes|miércoles|miercoles|jueves|viernes|sábado|sabado|domingo)|hoy|mañana|pasado\\s+mañana)';
   const splitRegex = new RegExp(
-    `(?:[.;\\n]+|\\b(?:también|además|y luego|luego|por otro lado|ah y|y también)\\b|,\\s*|\\s+y\\s+(?=${actionVerbLookahead}\\b))`,
+    `(?:[.;\\n]+|\\b(?:también|además|y luego|luego|por otro lado|ah y|y también)\\b|,\\s*|\\s+y\\s+(?=${clauseLookahead}\\b))`,
     'i'
   );
   const parts = String(transcript || '')
@@ -617,15 +617,27 @@ Separa TODAS las tareas/exámenes/recados distintos en tarjetas individuales:
       ]
     : prompt;
 
-  const parsed = await runGeminiStructured({ apiKey, input });
-  const tasks = sanitizeTasks(parsed.tasks, todayISO);
-  return {
-    mode: 'gemini',
-    model: parsed._model || MODEL_ID,
-    summary: parsed.summary || `Gemini separó ${tasks.length} tareas de tu audio.`,
-    transcript: parsed.transcript || transcript,
-    tasks,
-  };
+  try {
+    const parsed = await runGeminiStructured({
+      apiKey,
+      input,
+      timeoutMs: shouldSendAudio ? REQUEST_TIMEOUT_MS : 4_500,
+      models: shouldSendAudio ? FALLBACK_MODELS : [MODEL_ID],
+    });
+    const tasks = sanitizeTasks(parsed.tasks, todayISO);
+    return {
+      mode: 'gemini',
+      model: parsed._model || MODEL_ID,
+      summary: parsed.summary || `Separadas ${tasks.length} tareas.`,
+      transcript: parsed.transcript || transcript,
+      tasks,
+    };
+  } catch (err) {
+    if (transcript && shouldFallbackModelError(err)) {
+      return demoBrainDump(transcript, todayISO);
+    }
+    throw err;
+  }
 }
 
 export async function handleScanImageRequest(payload, serverApiKey) {

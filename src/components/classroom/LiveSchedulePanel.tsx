@@ -1,4 +1,4 @@
-import { AlertTriangle, Clock, GraduationCap, MapPin } from 'lucide-react';
+import { AlertTriangle, Clock, GraduationCap, MapPin, QrCode } from 'lucide-react';
 import { useState } from 'react';
 import { SALESIANS_1_COMERCIO, type DaySchedule } from '../../config/classroomData';
 import type { NotebookTask } from '../../types/notebook';
@@ -7,6 +7,8 @@ import { isTomorrowFirstThing } from '../../utils/taskPriority';
 interface LiveSchedulePanelProps {
   tasks: NotebookTask[];
   compact?: boolean;
+  isAdmin?: boolean;
+  onOpenProjector?: () => void;
 }
 
 const DAY_LABELS_ES: Record<DaySchedule['dayShort'], { short: string; full: string }> = {
@@ -22,7 +24,12 @@ function getCurrentTimeHHMM(): string {
   return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 }
 
-export function LiveSchedulePanel({ tasks, compact = false }: LiveSchedulePanelProps) {
+export function LiveSchedulePanel({
+  tasks,
+  compact = false,
+  isAdmin = false,
+  onOpenProjector,
+}: LiveSchedulePanelProps) {
   const todayJs = new Date().getDay();
   const defaultShort: DaySchedule['dayShort'] =
     todayJs === 1
@@ -50,8 +57,8 @@ export function LiveSchedulePanel({ tasks, compact = false }: LiveSchedulePanelP
 
   return (
     <section className="rounded-2xl border border-[#27272A] bg-[#121215] p-4">
-      {/* Cabecera en castellano unificado */}
-      <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#27272A]">
+      {/* Cabecera en castellano unificado + icono QR discreto solo para creador */}
+      <div className="flex items-center justify-between gap-2 border-b border-[#27272A] pb-3">
         <div>
           <div className="flex items-center gap-2">
             <GraduationCap className="h-4 w-4 text-[#FAFAFA]" strokeWidth={1.75} aria-hidden="true" />
@@ -64,10 +71,24 @@ export function LiveSchedulePanel({ tasks, compact = false }: LiveSchedulePanelP
           </p>
         </div>
 
-        <span className="inline-flex items-center gap-1 rounded-full border border-[#27272A] bg-[#09090B] px-2.5 py-1 font-mono text-[11px] text-[#A1A1AA]">
-          <MapPin className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
-          Aula Comercio
-        </span>
+        <div className="flex items-center gap-1.5">
+          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-[#27272A] bg-[#09090B] px-2.5 py-1 font-mono text-[11px] text-[#A1A1AA]">
+            <MapPin className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
+            Aula Comercio
+          </span>
+
+          {isAdmin && onOpenProjector && (
+            <button
+              type="button"
+              onClick={onOpenProjector}
+              title="Proyector QR de clase"
+              aria-label="Abrir Proyector QR de clase"
+              className="flex h-7 w-7 items-center justify-center rounded-full border border-[#27272A] bg-[#09090B] text-[#A1A1AA] transition hover:border-[#3F3F46] hover:text-[#FAFAFA] active:scale-95"
+            >
+              <QrCode className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Selector semanal L · M · X · J · V */}
@@ -99,7 +120,7 @@ export function LiveSchedulePanel({ tasks, compact = false }: LiveSchedulePanelP
       </div>
 
       {/* Sesiones del día */}
-      <div className={`space-y-2 ${compact ? 'max-h-[320px] overflow-y-auto pr-0.5' : ''}`}>
+      <div className={`space-y-2 ${compact ? 'max-h-[340px] overflow-y-auto pr-0.5' : ''}`}>
         {currentDaySchedule.periods.map((period, idx) => {
           const isNow = isViewingToday && nowHHMM >= period.start && nowHHMM < period.end;
           const matchingTasks = activeTasks.filter(
@@ -118,7 +139,7 @@ export function LiveSchedulePanel({ tasks, compact = false }: LiveSchedulePanelP
               }`}
             >
               <div className="flex items-start justify-between gap-2">
-                <div className="flex items-start gap-2.5 min-w-0">
+                <div className="flex min-w-0 items-start gap-2.5">
                   <span
                     aria-hidden="true"
                     className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full"

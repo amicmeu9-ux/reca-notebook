@@ -1,4 +1,4 @@
-const CACHE_NAME = 'reca-shell-v7';
+const CACHE_NAME = 'reca-shell-v8';
 const SHELL_ASSETS = [
   '/manifest.webmanifest',
   '/icon.svg',

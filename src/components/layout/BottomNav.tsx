@@ -6,7 +6,6 @@ interface BottomNavProps {
   swipeProgress?: number;
   pendingCount: number;
   isRecording: boolean;
-  handsFreeArmed: boolean;
   onSelectTab: (index: number) => void;
 }
 
@@ -21,7 +20,6 @@ export function BottomNav({
   swipeProgress,
   pendingCount,
   isRecording,
-  handsFreeArmed,
   onSelectTab,
 }: BottomNavProps) {
   const indicatorProgress =
@@ -69,7 +67,7 @@ export function BottomNav({
                         : 'border border-[#27272A] bg-[#121215] text-[#FAFAFA]'
                     }`}
                   >
-                    {(isRecording || handsFreeArmed) && (
+                    {isRecording && (
                       <span className="animate-nb-ring absolute inset-0 rounded-full border-2 border-[#FF4545] opacity-75" />
                     )}
                     <Mic className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />

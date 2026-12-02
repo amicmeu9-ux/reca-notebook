@@ -1,17 +1,21 @@
-import { ArrowUp, CheckCircle2, Loader2, Mic, Radio, Square } from 'lucide-react';
-import { useRef, useState, type FormEvent } from 'react';
+import { ArrowUp, Camera, CheckCircle2, Loader2, Mic, Square } from 'lucide-react';
+import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import type {
-  HandsFreeStatus,
   RecordedAudioPayload,
   StartRecordingOptions,
 } from '../../hooks/useVoiceCapture';
-import { processBrainDumpAi, processQuickVoiceAi } from '../../services/ai/geminiClient';
+import {
+  processBrainDumpAi,
+  processQuickVoiceAi,
+  scanWhiteboardImageAi,
+} from '../../services/ai/geminiClient';
 import type {
   AiExtractionResponse,
   ExtractedTaskDraft,
   NotebookTask,
   TaskSource,
 } from '../../types/notebook';
+import { compressImageToJpeg } from '../../utils/mediaUtils';
 
 interface CapturePanelProps {
   compact?: boolean;
@@ -21,23 +25,20 @@ interface CapturePanelProps {
   frequencyBands?: number[];
   liveTranscript: string;
   micError: string | null;
-  speechSupported: boolean;
-  handsFreeEnabled: boolean;
-  handsFreeStatus: HandsFreeStatus;
-  handsFreeBuffer: string;
-  lastWakeResult: AiExtractionResponse | null;
   onStartRecording: (options?: StartRecordingOptions) => Promise<void>;
   onStopRecording: () => Promise<RecordedAudioPayload | null>;
-  onToggleHandsFree: (next?: boolean) => void;
   onClearMicError: () => void;
   onAddTasks: (drafts: ExtractedTaskDraft[], source: TaskSource) => Promise<NotebookTask[]>;
   onNotify: (msg: string, tone?: 'info' | 'success' | 'warning' | 'error') => void;
 }
 
-function looksLikeMultiTask(text: string): boolean {
+function shouldSplitTasks(text: string): boolean {
   const clean = text.trim();
-  if (clean.length > 70) return true;
-  return /\b(y también|también|además|y luego|luego|por otro lado)\b|[,;\n]/i.test(clean);
+  if (!clean) return false;
+  if (clean.length > 55) return true;
+  return /\b(y\s+(?:el\s+|la\s+|mañana|hoy|pasado|también|luego|examen|parcial|entrega|tengo|hacer|acabar|terminar|estudiar|repasar|ir|pedir|comprar|llamar)|también|además|luego|por otro lado)\b|[,;\n]/i.test(
+    clean
+  );
 }
 
 export function CapturePanel({
@@ -48,25 +49,19 @@ export function CapturePanel({
   frequencyBands = [],
   liveTranscript,
   micError,
-  speechSupported,
-  handsFreeEnabled,
-  handsFreeStatus,
-  handsFreeBuffer,
-  lastWakeResult,
   onStartRecording,
   onStopRecording,
-  onToggleHandsFree,
   onClearMicError,
   onAddTasks,
   onNotify,
 }: CapturePanelProps) {
   const [processing, setProcessing] = useState(false);
+  const [processingLabel, setProcessingLabel] = useState('Analizando...');
   const [quickLine, setQuickLine] = useState('');
   const [latestResult, setLatestResult] = useState<AiExtractionResponse | null>(null);
   const stoppingRef = useRef(false);
   const stopAndProcessRef = useRef<() => Promise<void>>(async () => {});
-
-  const displayedResult = latestResult || lastWakeResult;
+  const photoInputRef = useRef<HTMLInputElement | null>(null);
 
   const executeCapture = async (payload: {
     text?: string;
@@ -74,9 +69,10 @@ export function CapturePanel({
     mimeType?: string;
   }) => {
     setProcessing(true);
+    setProcessingLabel('Analizando...');
     try {
       const text = payload.text?.trim() || '';
-      const isMulti = text ? looksLikeMultiTask(text) : false;
+      const isMulti = text ? shouldSplitTasks(text) : true;
 
       const res = isMulti
         ? await processBrainDumpAi({
@@ -96,11 +92,11 @@ export function CapturePanel({
         onNotify(
           res.tasks.length === 1
             ? `Guardado: ${res.tasks[0].title}`
-            : `Guardadas ${res.tasks.length} tareas.`,
+            : `Separadas y guardadas ${res.tasks.length} tareas.`,
           'success'
         );
       } else {
-        onNotify('No se detectó ninguna tarea clara. Inténtalo de nuevo.', 'warning');
+        onNotify('No se detectó ninguna tarea clara.', 'warning');
       }
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'Error al analizar la captura.', 'error');
@@ -120,7 +116,7 @@ export function CapturePanel({
       const hasLiveText = cleanText.length >= 4;
 
       if (!cleanText && !recorded.audioBase64) {
-        onNotify('No se captó suficiente voz. Habla un poco más cerca.', 'warning');
+        onNotify('No se captó suficiente voz. Inténtalo de nuevo.', 'warning');
         return;
       }
 
@@ -160,6 +156,38 @@ export function CapturePanel({
     await executeCapture({ text: clean });
   };
 
+  const handlePhotoSelected = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || processing) return;
+
+    setProcessing(true);
+    setProcessingLabel('Leyendo pizarra o apuntes...');
+    try {
+      const compressed = await compressImageToJpeg(file);
+      const res = await scanWhiteboardImageAi({
+        imageBase64: compressed.base64,
+        mimeType: compressed.mimeType,
+      });
+      if (res.tasks.length > 0) {
+        await onAddTasks(res.tasks, 'scanner');
+        setLatestResult(res);
+        onNotify(
+          res.tasks.length === 1
+            ? `Extraído de la foto: ${res.tasks[0].title}`
+            : `Extraídas ${res.tasks.length} tareas de la foto.`,
+          'success'
+        );
+      } else {
+        onNotify('No se encontraron fechas ni tareas legibles en la foto.', 'warning');
+      }
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'No se pudo analizar la foto.', 'error');
+    } finally {
+      setProcessing(false);
+    }
+  };
+
   const formatTimer = (sec: number) => {
     const m = Math.floor(sec / 60);
     const s = sec % 60;
@@ -173,6 +201,8 @@ export function CapturePanel({
     return Math.min(1, Math.max(0, raw * (0.75 + centerBias * 0.45)));
   });
 
+  const hasTypedText = quickLine.trim().length > 0;
+
   return (
     <section
       className={
@@ -181,45 +211,16 @@ export function CapturePanel({
           : 'flex min-h-full flex-col justify-between space-y-5 bg-[#09090B] px-5 pb-32 pt-4'
       }
     >
-      {/* Cabecera compacta + manos libres */}
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <h2 className="font-display text-base font-semibold tracking-tight text-[#FAFAFA]">
-            Captura rápida
-          </h2>
-          <p className="text-xs text-[#A1A1AA]">
-            Habla natural o escribe en una línea. Sin formularios.
-          </p>
-        </div>
-
-        {speechSupported && (
-          <button
-            type="button"
-            onClick={() => onToggleHandsFree()}
-            className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition ${
-              handsFreeEnabled
-                ? 'border-[#FFFFFF] bg-[#FFFFFF] text-[#09090B]'
-                : 'border-[#27272A] bg-[#09090B] text-[#A1A1AA] hover:text-[#FAFAFA]'
-            }`}
-          >
-            <Radio className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-            <span>Oye Reca</span>
-          </button>
-        )}
+      {/* Título limpio sin caja explicativa larga */}
+      <div className="flex items-center justify-between">
+        <h2 className="font-display text-lg font-semibold tracking-tight text-[#FAFAFA]">
+          Capturar
+        </h2>
+        <span className="font-mono text-[11px] text-[#A1A1AA]">Voz · Texto · Foto</span>
       </div>
 
-      {/* Estado manos libres si está armado */}
-      {handsFreeEnabled && (
-        <div className="rounded-xl border border-[#27272A] bg-[#09090B] px-3 py-2 text-xs text-[#A1A1AA]">
-          <span className="font-mono text-[#FAFAFA]">
-            {handsFreeStatus === 'capturing' ? 'Escuchando frase...' : 'Esperando "Oye Reca"'}
-          </span>
-          {handsFreeBuffer && <p className="mt-1 text-[#FAFAFA]">"{handsFreeBuffer}"</p>}
-        </div>
-      )}
-
-      {/* Botón central de micrófono (#FF4545 exclusivo cuando activo / principal) */}
-      <div className={`flex flex-col items-center justify-center ${compact ? 'py-3' : 'my-auto py-6'}`}>
+      {/* Área de grabación activa / micrófono principal */}
+      <div className={`flex flex-col items-center justify-center ${compact ? 'py-2' : 'my-auto py-6'}`}>
         <div className="relative flex items-center justify-center">
           {isRecording && (
             <span
@@ -252,7 +253,7 @@ export function CapturePanel({
           </button>
         </div>
 
-        {/* Ecualizador técnico de 12 bandas */}
+        {/* Ecualizador de 12 bandas */}
         <div className="mt-4 flex h-5 items-center gap-1" aria-hidden="true">
           {waveformBands.map((band, idx) => (
             <span
@@ -269,10 +270,10 @@ export function CapturePanel({
 
         <p className="mt-2 font-mono text-xs text-[#A1A1AA]">
           {processing
-            ? 'Analizando...'
+            ? processingLabel
             : isRecording
-              ? `${formatTimer(elapsedSec)} · Se guarda sola al callarte`
-              : 'Pulsa para dictar una o varias tareas'}
+              ? `${formatTimer(elapsedSec)} · Escuchando`
+              : 'Pulsa para hablar'}
         </p>
 
         {liveTranscript && isRecording && (
@@ -284,43 +285,89 @@ export function CapturePanel({
         )}
       </div>
 
-      {/* Entrada en 1 sola línea de texto natural (sin formularios largos) */}
-      <form onSubmit={handleQuickLineSubmit} className="flex items-center gap-2">
+      {/* Barra universal tipo WhatsApp: Foto pizarra + Texto 1 línea + Enviar/Mic */}
+      <div className="space-y-3">
         <input
-          type="text"
-          value={quickLine}
-          onChange={(e) => setQuickLine(e.target.value)}
-          disabled={processing}
-          placeholder="Ej: Examen 1229-Compres mañana a las 8:00..."
-          className="min-h-[48px] flex-1 rounded-2xl border border-[#27272A] bg-[#09090B] px-4 text-sm text-[#FAFAFA] placeholder:text-[#A1A1AA]/70 focus:border-[#FFFFFF] focus:outline-none"
+          ref={photoInputRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          onChange={handlePhotoSelected}
+          className="hidden"
         />
-        <button
-          type="submit"
-          disabled={processing || !quickLine.trim()}
-          aria-label="Guardar nota rápida"
-          className="flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-2xl bg-[#FFFFFF] text-[#09090B] transition hover:bg-[#E4E4E7] active:scale-95 disabled:opacity-40"
-        >
-          <ArrowUp className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-        </button>
-      </form>
 
-      {/* Confirmación sobria de última captura */}
-      {displayedResult && displayedResult.tasks.length > 0 && (
-        <div className="rounded-xl border border-[#27272A] bg-[#09090B] p-3">
-          <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#A1A1AA]">
-            <CheckCircle2 className="h-3.5 w-3.5 text-[#FAFAFA]" strokeWidth={1.75} aria-hidden="true" />
-            <span>Última captura guardada</span>
+        <form
+          onSubmit={handleQuickLineSubmit}
+          className="flex items-center gap-1.5 rounded-2xl border border-[#27272A] bg-[#09090B] p-1.5 focus-within:border-[#FFFFFF]"
+        >
+          <button
+            type="button"
+            disabled={processing || isRecording}
+            onClick={() => photoInputRef.current?.click()}
+            title="Subir foto de pizarra o apuntes"
+            aria-label="Subir foto de pizarra o apuntes"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#A1A1AA] transition hover:bg-[#121215] hover:text-[#FAFAFA] active:scale-95 disabled:opacity-40"
+          >
+            <Camera className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+          </button>
+
+          <input
+            type="text"
+            value={quickLine}
+            onChange={(e) => setQuickLine(e.target.value)}
+            disabled={processing || isRecording}
+            placeholder="Escribe en silencio o dicta..."
+            className="min-h-[44px] min-w-0 flex-1 bg-transparent px-1.5 text-sm text-[#FAFAFA] placeholder:text-[#A1A1AA]/70 focus:outline-none"
+          />
+
+          {hasTypedText ? (
+            <button
+              type="submit"
+              disabled={processing}
+              aria-label="Enviar captura"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#FFFFFF] text-[#09090B] transition hover:bg-[#E4E4E7] active:scale-95 disabled:opacity-40"
+            >
+              <ArrowUp className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={processing}
+              onClick={() => void handleMicPress()}
+              aria-label={isRecording ? 'Parar micrófono' : 'Dictar por voz'}
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition active:scale-95 disabled:opacity-40 ${
+                isRecording
+                  ? 'bg-[#FF4545] text-[#FFFFFF]'
+                  : 'bg-[#FFFFFF] text-[#09090B] hover:bg-[#E4E4E7]'
+              }`}
+            >
+              {isRecording ? (
+                <Square className="h-4 w-4 fill-current" strokeWidth={1.75} aria-hidden="true" />
+              ) : (
+                <Mic className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              )}
+            </button>
+          )}
+        </form>
+
+        {/* Última captura guardada */}
+        {latestResult && latestResult.tasks.length > 0 && (
+          <div className="rounded-xl border border-[#27272A] bg-[#09090B] p-3">
+            <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#A1A1AA]">
+              <CheckCircle2 className="h-3.5 w-3.5 text-[#FAFAFA]" strokeWidth={1.75} aria-hidden="true" />
+              <span>Guardado</span>
+            </div>
+            <ul className="mt-1.5 space-y-1">
+              {latestResult.tasks.map((t, i) => (
+                <li key={`${t.title}-${i}`} className="flex items-center justify-between text-xs text-[#FAFAFA]">
+                  <span className="truncate font-medium">{t.title}</span>
+                  {t.dueDate && <span className="ml-2 font-mono text-[11px] text-[#A1A1AA]">{t.dueDate}</span>}
+                </li>
+              ))}
+            </ul>
           </div>
-          <ul className="mt-1.5 space-y-1">
-            {displayedResult.tasks.map((t, i) => (
-              <li key={`${t.title}-${i}`} className="flex items-center justify-between text-xs text-[#FAFAFA]">
-                <span className="truncate font-medium">{t.title}</span>
-                {t.dueDate && <span className="ml-2 font-mono text-[11px] text-[#A1A1AA]">{t.dueDate}</span>}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+        )}
+      </div>
     </section>
   );
 }

@@ -1,6 +1,6 @@
 import { ArrowUp, CalendarPlus, Loader2, Search, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { processQuickVoiceAi } from '../../services/ai/geminiClient';
+import { processBrainDumpAi, processQuickVoiceAi } from '../../services/ai/geminiClient';
 import type {
   ExtractedTaskDraft,
   NotebookTask,
@@ -10,7 +10,56 @@ import type {
 import { downloadTasksAsIcs } from '../../utils/icsUtils';
 import { AntiAgendaTaskCard } from '../tasks/AntiAgendaTaskCard';
 
-type AllFilter = 'pendientes' | 'escuela' | 'personal' | 'half' | 'skip_today' | 'done';
+type StatusFilter = 'pendientes' | 'half' | 'skip_today' | 'done';
+
+interface ModuleFilterDef {
+  id: string;
+  label: string;
+  dotColor?: string;
+  keywords?: string[];
+}
+
+const MODULE_FILTERS: ModuleFilterDef[] = [
+  { id: 'all', label: 'Todo' },
+  { id: 'personal', label: 'Personal' },
+  { id: 'compres', label: '1229-Compres', dotColor: '#5B45BA', keywords: ['compres', 'compras', '1229'] },
+  { id: 'sac', label: 'SAC G2', dotColor: '#C41C5C', keywords: ['sac', 'atenció', 'atencion', 'client'] },
+  { id: 'venda', label: 'Venda Tècnica', dotColor: '#2B6CB0', keywords: ['venda', 'venta', 'tècnica', 'tecnica'] },
+  { id: 'ecom', label: 'Comerç Electr.', dotColor: '#6B46C1', keywords: ['electr', 'ecommerce', 'comerç', 'comercio'] },
+  { id: 'm1231', label: 'Mòdul 1231', dotColor: '#891D59', keywords: ['1231', 'màrqueting', 'marketing'] },
+  { id: 'm1223', label: 'M1223', dotColor: '#C53030', keywords: ['1223', 'dinamitz', 'dinamiz'] },
+  { id: 'magatzem', label: '1228-Magatzem', dotColor: '#D53F8C', keywords: ['1228', 'magatzem', 'almac'] },
+  { id: 'ipo', label: 'IPO I', dotColor: '#4C51BF', keywords: ['ipo', 'fol'] },
+  { id: 'angles', label: 'Mòdul 0156', dotColor: '#1E5B94', keywords: ['0156', 'anglès', 'angles', 'inglés', 'ingles'] },
+  { id: 'sost', label: 'Sostenibilitat', dotColor: '#4A369B', keywords: ['sostenib'] },
+  { id: 'cat', label: 'CAT', dotColor: '#553C9A', keywords: ['català', 'catala', 'catalán', 'catalan', ' cat'] },
+];
+
+const STATUS_FILTERS: Array<{ id: StatusFilter; label: string }> = [
+  { id: 'pendientes', label: 'Activas' },
+  { id: 'half', label: 'A medias' },
+  { id: 'skip_today', label: 'Paso hoy' },
+  { id: 'done', label: 'Hecho' },
+];
+
+function taskMatchesModule(task: NotebookTask, moduleId: string): boolean {
+  if (moduleId === 'all') return true;
+  if (moduleId === 'personal') {
+    return task.category === 'Personal' || task.category === 'Casa';
+  }
+  const def = MODULE_FILTERS.find((m) => m.id === moduleId);
+  if (!def?.keywords) return true;
+  const hay = ` ${task.title} ${task.notes || ''}`.toLowerCase();
+  return def.keywords.some((kw) => hay.includes(kw));
+}
+
+function shouldSplitLine(text: string): boolean {
+  const clean = text.trim();
+  if (clean.length > 55) return true;
+  return /\b(y\s+(?:el\s+|la\s+|mañana|hoy|pasado|también|luego|examen|parcial|entrega|tengo|hacer|acabar|terminar|estudiar|repasar|ir|pedir|comprar|llamar)|también|además|luego|por otro lado)\b|[,;\n]/i.test(
+    clean
+  );
+}
 
 interface AllTasksViewProps {
   tasks: NotebookTask[];
@@ -23,15 +72,6 @@ interface AllTasksViewProps {
   onNotify: (msg: string, tone?: 'info' | 'success' | 'warning' | 'error') => void;
 }
 
-const FILTERS: Array<{ id: AllFilter; label: string }> = [
-  { id: 'pendientes', label: 'Pendientes' },
-  { id: 'escuela', label: 'Escuela' },
-  { id: 'personal', label: 'Personal' },
-  { id: 'half', label: 'A medias' },
-  { id: 'skip_today', label: 'Paso hoy' },
-  { id: 'done', label: 'Hecho' },
-];
-
 export function AllTasksView({
   tasks,
   showInlineAdd = true,
@@ -42,7 +82,8 @@ export function AllTasksView({
   onClearCompleted,
   onNotify,
 }: AllTasksViewProps) {
-  const [filter, setFilter] = useState<AllFilter>('pendientes');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('pendientes');
+  const [moduleFilter, setModuleFilter] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [quickLine, setQuickLine] = useState('');
   const [adding, setAdding] = useState(false);
@@ -53,26 +94,19 @@ export function AllTasksView({
     if (!clean || adding) return;
     setAdding(true);
     try {
-      const res = await processQuickVoiceAi({ text: clean });
+      const isMulti = shouldSplitLine(clean);
+      const res = isMulti
+        ? await processBrainDumpAi({ transcript: clean })
+        : await processQuickVoiceAi({ text: clean });
       if (res.tasks.length > 0) {
-        await onAddTasks(res.tasks, 'manual');
+        await onAddTasks(res.tasks, isMulti ? 'brain_dump' : 'manual');
         setQuickLine('');
-        onNotify(`Guardado: ${res.tasks[0].title}`, 'success');
-      } else {
-        await onAddTasks(
-          [
-            {
-              title: clean,
-              category: 'Personal',
-              dueDate: null,
-              dueTime: null,
-              isExam: false,
-              notes: null,
-            },
-          ],
-          'manual'
+        onNotify(
+          res.tasks.length === 1
+            ? `Guardado: ${res.tasks[0].title}`
+            : `Separadas y guardadas ${res.tasks.length} tareas.`,
+          'success'
         );
-        setQuickLine('');
       }
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'No se pudo guardar.', 'error');
@@ -84,12 +118,12 @@ export function AllTasksView({
   const filteredTasks = tasks
     .filter((t) => {
       const st: TaskProgressStatus = t.completed ? 'done' : t.progressStatus || 'pending';
-      if (filter === 'pendientes' && st === 'done') return false;
-      if (filter === 'escuela' && (st === 'done' || (t.category !== 'Estudios' && !t.isExam))) return false;
-      if (filter === 'personal' && (st === 'done' || (t.category !== 'Personal' && t.category !== 'Casa'))) return false;
-      if (filter === 'half' && st !== 'half') return false;
-      if (filter === 'skip_today' && st !== 'skip_today') return false;
-      if (filter === 'done' && st !== 'done') return false;
+      if (statusFilter === 'pendientes' && st === 'done') return false;
+      if (statusFilter === 'half' && st !== 'half') return false;
+      if (statusFilter === 'skip_today' && st !== 'skip_today') return false;
+      if (statusFilter === 'done' && st !== 'done') return false;
+
+      if (!taskMatchesModule(t, moduleFilter)) return false;
 
       if (searchTerm.trim()) {
         const q = searchTerm.toLowerCase();
@@ -109,14 +143,9 @@ export function AllTasksView({
   return (
     <div className="space-y-4 bg-[#09090B] px-5 pb-32 pt-4 md:px-0 md:pb-10 md:pt-0">
       <div className="flex items-center justify-between gap-3">
-        <div>
-          <h2 className="font-display text-xl font-semibold tracking-tight text-[#FAFAFA]">
-            Pendientes
-          </h2>
-          <p className="mt-0.5 text-xs text-[#A1A1AA]">
-            Sin atrasos en rojo · Toca Hecho, A medias o Paso hoy
-          </p>
-        </div>
+        <h2 className="font-display text-xl font-semibold tracking-tight text-[#FAFAFA]">
+          Todo
+        </h2>
 
         <div className="flex items-center gap-1.5">
           {datedPending.length > 0 && (
@@ -149,7 +178,7 @@ export function AllTasksView({
         </div>
       </div>
 
-      {/* Entrada en 1 línea natural (sin formularios largos) */}
+      {/* Entrada en 1 línea natural */}
       {showInlineAdd && (
         <form onSubmit={handleQuickLineAdd} className="flex items-center gap-2">
           <input
@@ -157,7 +186,7 @@ export function AllTasksView({
             value={quickLine}
             onChange={(e) => setQuickLine(e.target.value)}
             disabled={adding}
-            placeholder="Añadir en una línea: ej. Entregar SAC el jueves..."
+            placeholder="Añadir en una línea..."
             className="min-h-[46px] flex-1 rounded-2xl border border-[#27272A] bg-[#121215] px-4 text-sm text-[#FAFAFA] placeholder:text-[#A1A1AA]/70 focus:border-[#FFFFFF] focus:outline-none"
           />
           <button
@@ -175,7 +204,7 @@ export function AllTasksView({
         </form>
       )}
 
-      {/* Búsqueda + filtros reales */}
+      {/* Búsqueda + filtros por estado y por módulo oficial del ciclo / Personal */}
       <div className="space-y-2.5">
         <div className="relative">
           <Search
@@ -187,36 +216,65 @@ export function AllTasksView({
             type="search"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Filtrar por módulo, examen o nota..."
+            placeholder="Buscar tarea o módulo..."
             className="w-full rounded-xl border border-[#27272A] bg-[#121215] py-2.5 pl-10 pr-4 text-xs text-[#FAFAFA] placeholder:text-[#A1A1AA]/70 focus:border-[#FFFFFF] focus:outline-none"
           />
         </div>
 
-        <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-1">
-          {FILTERS.map((f) => {
-            const active = filter === f.id;
+        {/* Filtro de módulos del ciclo y Personal */}
+        <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
+          {MODULE_FILTERS.map((mod) => {
+            const active = moduleFilter === mod.id;
             return (
               <button
-                key={f.id}
+                key={mod.id}
                 type="button"
-                onClick={() => setFilter(f.id)}
-                className={`min-h-[34px] shrink-0 rounded-full border px-3.5 text-xs font-medium transition ${
+                onClick={() => setModuleFilter(mod.id)}
+                className={`inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition ${
                   active
                     ? 'border-[#FFFFFF] bg-[#FFFFFF] text-[#09090B]'
                     : 'border-[#27272A] bg-[#121215] text-[#A1A1AA] hover:border-[#3F3F46] hover:text-[#FAFAFA]'
                 }`}
               >
-                {f.label}
+                {mod.dotColor && (
+                  <span
+                    aria-hidden="true"
+                    className="h-2 w-2 rounded-full"
+                    style={{ backgroundColor: mod.dotColor }}
+                  />
+                )}
+                <span>{mod.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Filtro de estado real */}
+        <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
+          {STATUS_FILTERS.map((sf) => {
+            const active = statusFilter === sf.id;
+            return (
+              <button
+                key={sf.id}
+                type="button"
+                onClick={() => setStatusFilter(sf.id)}
+                className={`min-h-[30px] shrink-0 rounded-lg border px-2.5 text-[11px] font-medium transition ${
+                  active
+                    ? 'border-[#3F3F46] bg-[#1C1C21] text-[#FAFAFA]'
+                    : 'border-transparent bg-transparent text-[#A1A1AA] hover:text-[#FAFAFA]'
+                }`}
+              >
+                {sf.label}
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* Lista plana sin culpa */}
+      {/* Lista */}
       {filteredTasks.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[#27272A] bg-[#121215] p-8 text-center text-xs text-[#A1A1AA]">
-          No hay elementos en esta vista.
+          Sin elementos en este filtro.
         </div>
       ) : (
         <div className="space-y-2.5">

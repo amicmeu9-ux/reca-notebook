@@ -12,7 +12,6 @@ import {
   X,
 } from 'lucide-react';
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
-import { BRAND_CONFIG } from '../../config/brand';
 import { useModalDismiss } from '../../hooks/useModalDismiss';
 import { getSessionGeminiKey, setSessionGeminiKey } from '../../services/ai/geminiClient';
 import {
@@ -24,7 +23,6 @@ import {
 } from '../../services/firebase/authService';
 import type { AppUserProfile, ExtractedTaskDraft, NotebookTask } from '../../types/notebook';
 import { downloadBackupFile, parseBackupJson } from '../../utils/backupUtils';
-import { SparkAmount } from '../common/SparkAmount';
 
 interface SettingsAuthModalProps {
   open: boolean;
@@ -216,21 +214,9 @@ export function SettingsAuthModal({
             </div>
 
             {!firebaseReady ? (
-              <div className="mt-2.5 space-y-2 text-xs font-normal leading-relaxed text-[#8E8E93]">
+              <div className="mt-2.5 space-y-2 text-xs font-normal leading-relaxed text-[#A1A1AA]">
                 <p>
-                  Tus tareas y tus{' '}
-                  <SparkAmount
-                    value={BRAND_CONFIG.currency.initialBalance}
-                    className="font-medium text-[#F5F5F7]"
-                    iconClassName="h-3 w-3"
-                  />{' '}
-                  se guardan en local sin bloqueo.
-                </p>
-                <p>
-                  Cuando quieras activar la nube, rellena las variables{' '}
-                  <code className="text-[#F5F5F7]">VITE_FIREBASE_*</code> en{' '}
-                  <code className="text-[#F5F5F7]">.env</code> y despliega{' '}
-                  <code className="text-[#F5F5F7]">firestore.rules</code>.
+                  Tus tareas y horario se guardan localmente en tu navegador sin bloqueos.
                 </p>
               </div>
             ) : user && user.provider === 'firebase' ? (
@@ -438,13 +424,6 @@ export function SettingsAuthModal({
             </div>
           </section>
 
-          {/* Nota de personalización rápida */}
-          <section className="rounded-2xl border border-[#242428] bg-[#1E1E22] p-3.5 text-[11px] font-normal leading-relaxed text-[#8E8E93]">
-            <span className="font-medium text-[#F5F5F7]">Personalizar nombre y tomas: </span>
-            Todo el branding ({BRAND_CONFIG.appName}, &ldquo;{BRAND_CONFIG.wakePhraseDisplay}&rdquo;,{' '}
-            {BRAND_CONFIG.currency.namePlural}) está centralizado en{' '}
-            <code className="text-[#F5F5F7]">src/config/brand.ts</code> para cambiarlo de una vez si quieres ajustar algún detalle.
-          </section>
         </div>
       </div>
     </div>

@@ -17,12 +17,8 @@ import {
   formatRemainingTrial,
   type AccessStatusResponse,
 } from './services/accessClient';
-import {
-  fetchAiStatus,
-  processBrainDumpAi,
-  processQuickVoiceAi,
-} from './services/ai/geminiClient';
-import type { AiExtractionResponse, ExtractedTaskDraft } from './types/notebook';
+import { fetchAiStatus } from './services/ai/geminiClient';
+import type { ExtractedTaskDraft } from './types/notebook';
 import { playFeedbackTone } from './utils/mediaUtils';
 import {
   findDueReminders,
@@ -54,7 +50,6 @@ export function App() {
   const [swipeProgress, setSwipeProgress] = useState(1);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [serverGeminiReady, setServerGeminiReady] = useState(false);
-  const [lastWakeResult, setLastWakeResult] = useState<AiExtractionResponse | null>(null);
   const [remindersEnabled, setRemindersEnabled] = useState(() => loadRemindersEnabled());
 
   // Control de acceso de clase (prueba 7 días + Proyector QR anti-foto)
@@ -211,35 +206,8 @@ export function App() {
     return () => window.clearInterval(timer);
   }, [loading, remindersEnabled, showToast, tasks]);
 
-  const handleWakeCaptureComplete = useCallback(
-    async (transcript: string) => {
-      try {
-        const isMulti =
-          transcript.length > 70 ||
-          /\b(y también|también|además|y luego|luego)\b|[,;\n]/i.test(transcript);
-        const res = isMulti
-          ? await processBrainDumpAi({ transcript })
-          : await processQuickVoiceAi({ text: transcript });
-
-        if (res.tasks.length > 0) {
-          await addTasks(res.tasks, isMulti ? 'brain_dump' : 'voice_quick');
-          setLastWakeResult(res);
-          showToast(
-            res.tasks.length === 1
-              ? `Guardado: ${res.tasks[0].title}`
-              : `Guardadas ${res.tasks.length} tareas por voz.`,
-            'success'
-          );
-        }
-      } catch (err) {
-        showToast(err instanceof Error ? err.message : 'Error procesando manos libres.', 'error');
-      }
-    },
-    [addTasks, showToast]
-  );
-
   const voice = useVoiceCapture({
-    onWakeCaptureComplete: handleWakeCaptureComplete,
+    onWakeCaptureComplete: () => {},
   });
 
   const navigateToTab = useCallback((index: number) => {
@@ -336,6 +304,7 @@ export function App() {
   }, [activeIndex]);
 
   const pendingCount = tasks.filter((t) => !t.completed).length;
+  const isAdmin = accessState.role === 'admin';
 
   if (accessChecking) {
     return (
@@ -380,9 +349,8 @@ export function App() {
   return (
     <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-[#09090B] text-[#FAFAFA]">
       <TopHeader
-        isAdmin={accessState.role === 'admin'}
+        isAdmin={isAdmin}
         trialLabel={trialLabel}
-        onOpenProjector={() => setProjectorOpen(true)}
         onOpenSettings={() => setSettingsOpen(true)}
       />
 
@@ -418,12 +386,8 @@ export function App() {
         </div>
       ) : (
         <>
-          {/* ============================================================== */}
-          {/* LAYOUT ESCRITORIO (>= 768px): 2 COLUMNAS REALES (NO MÓVIL)     */}
-          {/* Izquierda: Captura rápida + Horario en vivo                    */}
-          {/* Derecha: Enfoque actual + Pendientes                           */}
-          {/* ============================================================== */}
-          <div className="mx-auto hidden min-h-0 w-full max-w-[1380px] flex-1 md:grid md:grid-cols-[390px_1fr] lg:grid-cols-[430px_1fr]">
+          {/* ESCRITORIO (>= 768px): Dashboard 2 columnas (Izquierda: Captura + Horario en vivo | Derecha: Tareas) */}
+          <div className="mx-auto hidden min-h-0 w-full max-w-[1380px] flex-1 md:grid md:grid-cols-[400px_1fr] lg:grid-cols-[430px_1fr]">
             <aside className="no-scrollbar flex flex-col gap-5 overflow-y-auto border-r border-[#27272A] p-6">
               <CapturePanel
                 compact
@@ -433,20 +397,19 @@ export function App() {
                 frequencyBands={voice.frequencyBands}
                 liveTranscript={voice.liveTranscript}
                 micError={voice.micError}
-                speechSupported={voice.speechSupported}
-                handsFreeEnabled={voice.handsFreeEnabled}
-                handsFreeStatus={voice.handsFreeStatus}
-                handsFreeBuffer={voice.handsFreeBuffer}
-                lastWakeResult={lastWakeResult}
                 onStartRecording={voice.startRecording}
                 onStopRecording={voice.stopRecording}
-                onToggleHandsFree={voice.toggleHandsFree}
                 onClearMicError={voice.clearMicError}
                 onAddTasks={addTasks}
                 onNotify={showToast}
               />
 
-              <LiveSchedulePanel tasks={tasks} compact />
+              <LiveSchedulePanel
+                tasks={tasks}
+                compact
+                isAdmin={isAdmin}
+                onOpenProjector={() => setProjectorOpen(true)}
+              />
             </aside>
 
             <main className="no-scrollbar space-y-8 overflow-y-auto p-6 lg:p-8">
@@ -473,9 +436,7 @@ export function App() {
             </main>
           </div>
 
-          {/* ============================================================== */}
-          {/* LAYOUT MÓVIL (< 768px): 3 VISTAS (Hoy · Capturar · Todo)       */}
-          {/* ============================================================== */}
+          {/* MÓVIL (< 768px): 3 vistas limpias (Hoy · Capturar · Todo) con pb-32 */}
           <div className="relative flex min-h-0 flex-1 flex-col md:hidden">
             <main
               ref={pagerRef}
@@ -494,13 +455,15 @@ export function App() {
                 <TodayView
                   tasks={tasks}
                   showSchedule
+                  isAdmin={isAdmin}
+                  onOpenProjector={() => setProjectorOpen(true)}
                   onSetProgress={(id, st) => void setTaskProgress(id, st)}
                   onQuickRename={handleQuickRename}
                   onDeleteTask={(id) => void deleteTask(id)}
                 />
               </div>
 
-              {/* Vista 1: Capturar (inicio por defecto) */}
+              {/* Vista 1: Capturar */}
               <div
                 style={{ opacity: Math.max(0.55, 1 - Math.abs(swipeProgress - 1) * 0.4) }}
                 className="no-scrollbar h-full w-full shrink-0 snap-center overflow-y-auto overscroll-y-contain transition-opacity duration-150"
@@ -512,14 +475,8 @@ export function App() {
                   frequencyBands={voice.frequencyBands}
                   liveTranscript={voice.liveTranscript}
                   micError={voice.micError}
-                  speechSupported={voice.speechSupported}
-                  handsFreeEnabled={voice.handsFreeEnabled}
-                  handsFreeStatus={voice.handsFreeStatus}
-                  handsFreeBuffer={voice.handsFreeBuffer}
-                  lastWakeResult={lastWakeResult}
                   onStartRecording={voice.startRecording}
                   onStopRecording={voice.stopRecording}
-                  onToggleHandsFree={voice.toggleHandsFree}
                   onClearMicError={voice.clearMicError}
                   onAddTasks={addTasks}
                   onNotify={showToast}
@@ -549,7 +506,6 @@ export function App() {
               swipeProgress={swipeProgress}
               pendingCount={pendingCount}
               isRecording={voice.isRecording}
-              handsFreeArmed={voice.handsFreeEnabled}
               onSelectTab={navigateToTab}
             />
           </div>
