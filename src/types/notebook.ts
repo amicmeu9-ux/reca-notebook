@@ -2,7 +2,9 @@ export type TaskCategory = 'Estudios' | 'Casa' | 'Personal';
 
 export type TaskSource = 'voice_quick' | 'brain_dump' | 'scanner' | 'manual';
 
-export type TabId = 'classroom' | 'school' | 'record' | 'personal' | 'wallet';
+export type TaskProgressStatus = 'pending' | 'half' | 'skip_today' | 'done';
+
+export type TabId = 'today' | 'capture' | 'all';
 
 export interface NotebookTask {
   id: string;
@@ -16,6 +18,8 @@ export interface NotebookTask {
   isExam: boolean;
   completed: boolean;
   completedAt?: string | null;
+  /** Estado real anti-culpa: pending | half (A medias) | skip_today (Paso hoy) | done (Hecho) */
+  progressStatus?: TaskProgressStatus;
   source: TaskSource;
   notes?: string | null;
   createdAt: string;

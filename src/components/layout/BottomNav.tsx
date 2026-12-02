@@ -1,4 +1,4 @@
-import { BookOpen, CalendarDays, HeartPulse, Mic, Wallet } from 'lucide-react';
+import { CalendarDays, Layers, Mic } from 'lucide-react';
 import type { TabId } from '../../types/notebook';
 
 interface BottomNavProps {
@@ -11,11 +11,9 @@ interface BottomNavProps {
 }
 
 const NAV_ITEMS: Array<{ id: TabId; label: string }> = [
-  { id: 'classroom', label: 'Aula' },
-  { id: 'school', label: 'Escuela' },
-  { id: 'record', label: 'Grabar' },
-  { id: 'personal', label: 'Personal' },
-  { id: 'wallet', label: 'Cartera' },
+  { id: 'today', label: 'Hoy' },
+  { id: 'capture', label: 'Capturar' },
+  { id: 'all', label: 'Todo' },
 ];
 
 export function BottomNav({
@@ -27,72 +25,58 @@ export function BottomNav({
   onSelectTab,
 }: BottomNavProps) {
   const indicatorProgress =
-    typeof swipeProgress === 'number' ? Math.max(0, Math.min(4, swipeProgress)) : activeIndex;
-  // Al cruzar el botón circular central (idx 2), encoge sutilmente la cápsula para adaptarse sin sobresalir tras el círculo
-  const centerProximity = Math.max(0, 1 - Math.abs(indicatorProgress - 2));
-  const pillInsetX = 4 + centerProximity * 3;
-  const pillTop = centerProximity * 22;
-  const pillRadius = 20 - centerProximity * 3;
-  const pillOpacity = 1 - centerProximity * 0.35;
+    typeof swipeProgress === 'number' ? Math.max(0, Math.min(2, swipeProgress)) : activeIndex;
+  const centerProximity = Math.max(0, 1 - Math.abs(indicatorProgress - 1));
 
   return (
     <nav
-      aria-label="Navegación principal"
-      className="pointer-events-none absolute inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30"
+      aria-label="Navegación móvil"
+      className="pointer-events-none fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 md:hidden"
     >
-      <div className="pointer-events-auto relative rounded-[28px] border border-[#27272A] bg-[#121215]/88 px-1.5 pb-2 pt-2 backdrop-blur-2xl shadow-[0_18px_40px_-10px_rgba(0,0,0,0.85)]">
-        {/* Indicador luminoso flotante con adaptación suave de contorno */}
+      <div className="pointer-events-auto relative mx-auto max-w-[420px] rounded-[28px] border border-[#27272A] bg-[#121215]/92 px-2 pb-2 pt-2 backdrop-blur-2xl shadow-[0_18px_40px_-10px_rgba(0,0,0,0.9)]">
+        {/* Indicador deslizante */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-1.5 bottom-1.5 top-1.5"
+          className="pointer-events-none absolute inset-x-2 bottom-1.5 top-1.5"
         >
           <div
             style={{ transform: `translateX(${indicatorProgress * 100}%)` }}
-            className="relative flex h-full w-[20%] flex-col items-center justify-end transition-transform duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+            className="relative flex h-full w-1/3 flex-col items-center justify-end transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
           >
             <span
-              style={{
-                left: `${pillInsetX}px`,
-                right: `${pillInsetX}px`,
-                top: `${pillTop}px`,
-                bottom: '0px',
-                borderRadius: `${pillRadius}px`,
-                opacity: pillOpacity,
-              }}
-              className="absolute border border-[#27272A] bg-white/[0.06] transition-[left,right,top,border-radius,opacity] duration-150 ease-out motion-reduce:transition-none"
-            />
-            <span
-              className={`relative h-[2.5px] w-5 rounded-full transition-colors ${
-                centerProximity > 0.5
-                  ? 'bg-[#FF4545] shadow-[0_-1px_6px_rgba(255,69,69,0.55)]'
-                  : 'bg-[#FFFFFF]'
+              className={`relative h-[2.5px] w-7 rounded-full transition-colors ${
+                centerProximity > 0.5 ? 'bg-[#FF4545]' : 'bg-[#FFFFFF]'
               }`}
             />
           </div>
         </div>
 
-        <div className="relative grid grid-cols-5 items-end">
+        <div className="relative grid grid-cols-3 items-end">
           {NAV_ITEMS.map((item, idx) => {
             const isActive = activeIndex === idx;
 
-            if (item.id === 'record') {
+            if (item.id === 'capture') {
               return (
                 <div key={item.id} className="flex flex-col items-center justify-end pb-1">
                   <button
                     type="button"
                     onClick={() => onSelectTab(idx)}
-                    aria-label="Ir a grabar nota o vaciado mental"
+                    aria-label="Ir a capturar por voz o texto"
                     aria-current={isActive ? 'page' : undefined}
-                    className="relative -mt-7 flex h-13 w-13 items-center justify-center rounded-full bg-[#FF4545] text-[#FFFFFF] ring-[3px] ring-[#09090B] shadow-[0_10px_24px_-6px_rgba(255,69,69,0.55)] transition-transform duration-150 ease-out hover:brightness-105 active:scale-[0.94]"
+                    className={`relative -mt-7 flex h-14 w-14 items-center justify-center rounded-full ring-[3px] ring-[#09090B] transition-transform duration-150 active:scale-95 ${
+                      isActive || isRecording
+                        ? 'bg-[#FF4545] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(255,69,69,0.55)]'
+                        : 'border border-[#27272A] bg-[#121215] text-[#FAFAFA]'
+                    }`}
                   >
                     {(isRecording || handsFreeArmed) && (
                       <span className="animate-nb-ring absolute inset-0 rounded-full border-2 border-[#FF4545] opacity-75" />
                     )}
-                    <Mic className="h-5 w-5 stroke-[1.9]" aria-hidden="true" />
+                    <Mic className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
                   </button>
                   <span
                     className={`mt-1 text-[11px] font-medium tracking-tight transition-colors ${
-                      isActive ? 'text-[#FFFFFF]' : 'text-[#A1A1AA]'
+                      isActive ? 'text-[#FAFAFA]' : 'text-[#A1A1AA]'
                     }`}
                   >
                     {item.label}
@@ -101,14 +85,7 @@ export function BottomNav({
               );
             }
 
-            const Icon =
-              item.id === 'classroom'
-                ? CalendarDays
-                : item.id === 'school'
-                  ? BookOpen
-                  : item.id === 'personal'
-                    ? HeartPulse
-                    : Wallet;
+            const Icon = item.id === 'today' ? CalendarDays : Layers;
 
             return (
               <button
@@ -116,24 +93,25 @@ export function BottomNav({
                 type="button"
                 onClick={() => onSelectTab(idx)}
                 aria-current={isActive ? 'page' : undefined}
-                className="group relative flex flex-col items-center justify-center gap-0.5 py-1 pb-1.5 transition-transform duration-150 active:scale-[0.94]"
+                className="group relative flex min-h-[48px] flex-col items-center justify-center gap-0.5 py-1 transition-transform duration-150 active:scale-95"
               >
                 <div className="relative flex h-7 w-10 items-center justify-center rounded-xl">
                   <Icon
                     aria-hidden="true"
-                    className={`relative h-[19px] w-[19px] stroke-[1.7] transition-colors ${
-                      isActive ? 'text-[#F5F5F7]' : 'text-[#8E8E93] group-hover:text-[#F5F5F7]'
+                    strokeWidth={1.75}
+                    className={`h-[19px] w-[19px] transition-colors ${
+                      isActive ? 'text-[#FAFAFA]' : 'text-[#A1A1AA] group-hover:text-[#FAFAFA]'
                     }`}
                   />
-                  {item.id === 'school' && pendingCount > 0 && (
-                    <span className="font-mono-tabular absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#F5F5F7] px-1 text-[9px] font-semibold text-[#0D0D0F]">
+                  {item.id === 'all' && pendingCount > 0 && (
+                    <span className="font-mono-tabular absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#FFFFFF] px-1 text-[9px] font-semibold text-[#09090B]">
                       {pendingCount > 99 ? '99+' : pendingCount}
                     </span>
                   )}
                 </div>
                 <span
                   className={`text-[11px] font-medium tracking-tight transition-colors ${
-                    isActive ? 'text-[#F5F5F7]' : 'text-[#8E8E93] group-hover:text-[#F5F5F7]'
+                    isActive ? 'text-[#FAFAFA]' : 'text-[#A1A1AA] group-hover:text-[#FAFAFA]'
                   }`}
                 >
                   {item.label}

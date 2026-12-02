@@ -2,16 +2,14 @@ import { AlertTriangle, CheckCircle2, Info, XCircle } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
 import { AccessGateScreen } from './components/access/AccessGateScreen';
 import { AdminProjectorModal } from './components/access/AdminProjectorModal';
+import { CapturePanel } from './components/capture/CapturePanel';
+import { LiveSchedulePanel } from './components/classroom/LiveSchedulePanel';
 import { BottomNav } from './components/layout/BottomNav';
 import { TopHeader } from './components/layout/TopHeader';
 import { SettingsAuthModal } from './components/modals/SettingsAuthModal';
-import { TaskEditModal } from './components/modals/TaskEditModal';
-import { ClassroomView } from './components/views/ClassroomView';
-import { RecordView } from './components/views/RecordView';
-import { TasksView } from './components/views/TasksView';
-import { PersonalView } from './components/views/PersonalView';
-import { WalletView } from './components/views/WalletView';
-import { BRAND_CONFIG, formatCurrencyAmount } from './config/brand';
+import { AllTasksView } from './components/views/AllTasksView';
+import { TodayView } from './components/views/TodayView';
+import { BRAND_CONFIG } from './config/brand';
 import { useNotebookStore } from './hooks/useNotebookStore';
 import { useVoiceCapture } from './hooks/useVoiceCapture';
 import {
@@ -21,11 +19,10 @@ import {
 } from './services/accessClient';
 import {
   fetchAiStatus,
-  getSessionGeminiKey,
   processBrainDumpAi,
   processQuickVoiceAi,
 } from './services/ai/geminiClient';
-import type { AiExtractionResponse, ExtractedTaskDraft, NotebookTask } from './types/notebook';
+import type { AiExtractionResponse, ExtractedTaskDraft } from './types/notebook';
 import { playFeedbackTone } from './utils/mediaUtils';
 import {
   findDueReminders,
@@ -41,33 +38,26 @@ export function App() {
     user,
     isFirebaseConfigured,
     tasks,
-    wallet,
     loading,
     toast,
     showToast,
     dismissToast,
     addTasks,
-    toggleTask,
+    setTaskProgress,
     updateTask,
     deleteTask,
     clearCompletedTasks,
-    runWithSparkCharge,
-    claimDailyBonus,
-    purchasePack,
-    creditReferralBonus,
   } = useNotebookStore();
 
-  const [activeIndex, setActiveIndex] = useState(2); // Inicia en Grabar por defecto (ahora en el centro, index 2)
-  const [swipeProgress, setSwipeProgress] = useState(2);
-  const [editingTask, setEditingTask] = useState<NotebookTask | null>(null);
+  // Móvil (< 768px): 3 vistas -> 0: Hoy | 1: Capturar (inicio por defecto) | 2: Todo
+  const [activeIndex, setActiveIndex] = useState(1);
+  const [swipeProgress, setSwipeProgress] = useState(1);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [serverGeminiReady, setServerGeminiReady] = useState(false);
-  const [sessionKeyExists, setSessionKeyExists] = useState(() => Boolean(getSessionGeminiKey()));
-  const [wakeTargetMode, setWakeTargetMode] = useState<'quick' | 'brain_dump'>('quick');
   const [lastWakeResult, setLastWakeResult] = useState<AiExtractionResponse | null>(null);
   const [remindersEnabled, setRemindersEnabled] = useState(() => loadRemindersEnabled());
 
-  // Control de acceso de clase (prueba de 7 días por QR anti-foto + Proyector admin)
+  // Control de acceso de clase (prueba 7 días + Proyector QR anti-foto)
   const [accessChecking, setAccessChecking] = useState(true);
   const [accessState, setAccessState] = useState<AccessStatusResponse>({
     authorized: false,
@@ -82,6 +72,15 @@ export function App() {
   });
   const [projectorOpen, setProjectorOpen] = useState(false);
 
+  const pagerRef = useRef<HTMLDivElement | null>(null);
+  const dragStateRef = useRef<{
+    active: boolean;
+    startX: number;
+    startY: number;
+    startScrollLeft: number;
+    pointerId: number;
+  } | null>(null);
+
   const refreshAccess = useCallback(async () => {
     const status = await fetchAccessStatus();
     setAccessState(status);
@@ -93,7 +92,6 @@ export function App() {
     let active = true;
     void refreshAccess().then((status) => {
       if (!active) return;
-      // Si el alumno ya tiene pase activo y vuelve a escanear otro QR, limpiamos URL sin reiniciar 7 días
       if (status.authorized && inviteCode) {
         if (typeof window !== 'undefined') {
           window.history.replaceState({}, '', `${window.location.pathname}${window.location.hash}`);
@@ -109,7 +107,8 @@ export function App() {
       if (
         status.role === 'admin' &&
         typeof window !== 'undefined' &&
-        (window.location.hash === '#proyector' || new URLSearchParams(window.location.search).get('proyector') === '1')
+        (window.location.hash === '#proyector' ||
+          new URLSearchParams(window.location.search).get('proyector') === '1')
       ) {
         setProjectorOpen(true);
       }
@@ -123,19 +122,9 @@ export function App() {
     };
   }, [inviteCode, refreshAccess, showToast]);
 
-  const pagerRef = useRef<HTMLDivElement | null>(null);
-  const dragStateRef = useRef<{
-    active: boolean;
-    startX: number;
-    startY: number;
-    startScrollLeft: number;
-    pointerId: number;
-  } | null>(null);
-
   const refreshAiStatus = useCallback(async () => {
     const status = await fetchAiStatus();
     setServerGeminiReady(status.geminiConfigured);
-    setSessionKeyExists(Boolean(getSessionGeminiKey()));
   }, []);
 
   useEffect(() => {
@@ -154,7 +143,7 @@ export function App() {
     if (typeof window !== 'undefined' && 'Notification' in window) {
       if (Notification.permission === 'granted') {
         browserGranted = true;
-      } else if (Notification.permission === 'default') {
+      } else if (Notification.permission !== 'denied') {
         try {
           const perm = await Notification.requestPermission();
           browserGranted = perm === 'granted';
@@ -168,7 +157,7 @@ export function App() {
     saveRemindersEnabled(true);
     showToast(
       browserGranted
-        ? 'Recordatorios activados (avisos del navegador e in-app).'
+        ? 'Recordatorios activados.'
         : 'Recordatorios activados dentro de la app.',
       'success'
     );
@@ -180,6 +169,13 @@ export function App() {
       return created.length;
     },
     [addTasks]
+  );
+
+  const handleQuickRename = useCallback(
+    (taskId: string, title: string) => {
+      void updateTask(taskId, { title });
+    },
+    [updateTask]
   );
 
   useEffect(() => {
@@ -201,7 +197,7 @@ export function App() {
           try {
             new Notification(BRAND_CONFIG.appName, { body, icon: '/icon.svg' });
           } catch {
-            // Algunos navegadores móviles requieren ServiceWorkerRegistration para Notification
+            // ignore
           }
         }
       }
@@ -218,40 +214,28 @@ export function App() {
   const handleWakeCaptureComplete = useCallback(
     async (transcript: string) => {
       try {
-        if (wakeTargetMode === 'quick') {
-          const res = await processQuickVoiceAi({ text: transcript });
-          if (res.tasks.length > 0) {
-            await addTasks(res.tasks, 'voice_quick');
-            setLastWakeResult(res);
-            showToast(
-              `"${BRAND_CONFIG.wakePhraseDisplay}": tarea guardada (${formatCurrencyAmount(BRAND_CONFIG.costs.quickVoice)}).`,
-              'success'
-            );
-          }
-        } else {
-          const res = await runWithSparkCharge(
-            BRAND_CONFIG.costs.brainDump,
-            'brain_dump',
-            `Manos libres (${BRAND_CONFIG.wakePhraseDisplay})`,
-            () => processBrainDumpAi({ transcript })
+        const isMulti =
+          transcript.length > 70 ||
+          /\b(y también|también|además|y luego|luego)\b|[,;\n]/i.test(transcript);
+        const res = isMulti
+          ? await processBrainDumpAi({ transcript })
+          : await processQuickVoiceAi({ text: transcript });
+
+        if (res.tasks.length > 0) {
+          await addTasks(res.tasks, isMulti ? 'brain_dump' : 'voice_quick');
+          setLastWakeResult(res);
+          showToast(
+            res.tasks.length === 1
+              ? `Guardado: ${res.tasks[0].title}`
+              : `Guardadas ${res.tasks.length} tareas por voz.`,
+            'success'
           );
-          if (res.tasks.length > 0) {
-            await addTasks(res.tasks, 'brain_dump');
-            setLastWakeResult(res);
-            showToast(
-              `"${BRAND_CONFIG.wakePhraseDisplay}": ${res.tasks.length} tareas añadidas (-${formatCurrencyAmount(BRAND_CONFIG.costs.brainDump)}).`,
-              'success'
-            );
-          }
         }
       } catch (err) {
-        showToast(
-          err instanceof Error ? err.message : 'Error procesando comando manos libres.',
-          'error'
-        );
+        showToast(err instanceof Error ? err.message : 'Error procesando manos libres.', 'error');
       }
     },
-    [addTasks, runWithSparkCharge, showToast, wakeTargetMode]
+    [addTasks, showToast]
   );
 
   const voice = useVoiceCapture({
@@ -259,7 +243,7 @@ export function App() {
   });
 
   const navigateToTab = useCallback((index: number) => {
-    const clamped = Math.max(0, Math.min(4, index));
+    const clamped = Math.max(0, Math.min(2, index));
     setActiveIndex(clamped);
     const el = pagerRef.current;
     if (!el) return;
@@ -269,14 +253,13 @@ export function App() {
     });
   }, []);
 
-  // Al montar la app o desbloquear el acceso, centramos el scroll del pager en la pestaña Grabar (index 2)
   useEffect(() => {
     if (!accessState.authorized) return;
     const el = pagerRef.current;
     if (!el) return;
     const initialTimer = setTimeout(() => {
       el.scrollTo({
-        left: 2 * el.clientWidth,
+        left: 1 * el.clientWidth,
         behavior: 'auto',
       });
     }, 50);
@@ -287,14 +270,13 @@ export function App() {
     const el = pagerRef.current;
     if (!el || el.clientWidth <= 0) return;
     const ratio = el.scrollLeft / el.clientWidth;
-    setSwipeProgress(Math.max(0, Math.min(4, ratio)));
+    setSwipeProgress(Math.max(0, Math.min(2, ratio)));
     const nearest = Math.round(ratio);
-    if (nearest !== activeIndex && nearest >= 0 && nearest <= 4) {
+    if (nearest !== activeIndex && nearest >= 0 && nearest <= 2) {
       setActiveIndex(nearest);
     }
   }, [activeIndex]);
 
-  // Permite deslizar también con ratón en escritorio sin interferir con inputs/botones
   const handlePointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType !== 'mouse' || e.button !== 0) return;
     const target = e.target as HTMLElement;
@@ -335,13 +317,12 @@ export function App() {
   const handlePointerEnd = () => {
     const drag = dragStateRef.current;
     const el = pagerRef.current;
-    if (!drag || !el) return;
     dragStateRef.current = null;
-    if (drag.active) {
-      el.style.scrollSnapType = 'x mandatory';
-      const targetIndex = Math.round(el.scrollLeft / Math.max(1, el.clientWidth));
-      navigateToTab(targetIndex);
-    }
+    if (!drag || !el || !drag.active) return;
+
+    el.style.scrollSnapType = '';
+    const target = Math.max(0, Math.min(2, Math.round(el.scrollLeft / Math.max(1, el.clientWidth))));
+    navigateToTab(target);
   };
 
   useEffect(() => {
@@ -355,11 +336,10 @@ export function App() {
   }, [activeIndex]);
 
   const pendingCount = tasks.filter((t) => !t.completed).length;
-  const geminiReady = serverGeminiReady || sessionKeyExists;
 
   if (accessChecking) {
     return (
-      <div className="flex h-[100dvh] w-full items-center justify-center bg-[#09090B] text-xs text-[#9CA3AF]">
+      <div className="flex h-[100dvh] w-full items-center justify-center bg-[#09090B] text-xs text-[#A1A1AA]">
         Verificando acceso a {BRAND_CONFIG.appName}...
       </div>
     );
@@ -376,7 +356,7 @@ export function App() {
           if (openProjector && next.role === 'admin') {
             setProjectorOpen(true);
           } else if (next.role === 'student') {
-            showToast('¡Prueba gratuita de 7 días activada! Bienvenido a Reca.', 'success');
+            showToast('Prueba gratuita de 7 días activada.', 'success');
           }
         }}
       />
@@ -398,108 +378,134 @@ export function App() {
           : Info;
 
   return (
-    <div className="relative flex h-[100dvh] w-full items-center justify-center overflow-hidden bg-[#09090B] sm:p-4">
-      {/* Marco Mobile-First minimalista estilo Nothing OS / Linear */}
-      <div className="relative flex h-full w-full flex-col overflow-hidden bg-[#09090B] sm:h-[min(92dvh,880px)] sm:max-w-[430px] sm:rounded-[34px] sm:border sm:border-[#27272A] sm:shadow-[0_28px_70px_-15px_rgba(0,0,0,0.85)]">
-        {/* Luz ambiental neutra superior muy sutil */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 z-0 h-48"
-          style={{
-            background:
-              'radial-gradient(ellipse 80% 60% at 50% -20%, rgba(255, 255, 255, 0.045), transparent 76%)',
-          }}
-        />
+    <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-[#09090B] text-[#FAFAFA]">
+      <TopHeader
+        isAdmin={accessState.role === 'admin'}
+        trialLabel={trialLabel}
+        onOpenProjector={() => setProjectorOpen(true)}
+        onOpenSettings={() => setSettingsOpen(true)}
+      />
 
-        <TopHeader
-          balance={wallet.balance}
-          user={user}
-          firebaseReady={isFirebaseConfigured}
-          geminiReady={geminiReady}
-          isAdmin={accessState.role === 'admin'}
-          trialLabel={trialLabel}
-          onOpenProjector={() => setProjectorOpen(true)}
-          onOpenWallet={() => navigateToTab(4)}
-          onOpenSettings={() => setSettingsOpen(true)}
-        />
-
-        {/* Toast flotante */}
-        {toast && (
-          <div className="pointer-events-none absolute inset-x-4 top-20 z-40 flex justify-center">
-            <div className="pointer-events-auto flex items-center gap-2.5 rounded-2xl border border-[#27272A] bg-[#121215] px-4 py-2.5 text-xs font-normal text-[#F5F5F7]">
-              <ToastIcon
-                aria-hidden="true"
-                className={`h-4 w-4 shrink-0 stroke-[1.7] ${
-                  toast.tone === 'error' ? 'text-[#FF4545]' : 'text-[#A1A1AA]'
-                }`}
-              />
-              <span>{toast.message}</span>
-              {toast.action && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    toast.action?.onClick();
-                    dismissToast();
-                  }}
-                  className="ml-1 rounded-full bg-[#FFFFFF] px-2.5 py-1 text-[11px] font-semibold text-[#09090B] transition hover:bg-[#E4E4E7]"
-                >
-                  {toast.action.label}
-                </button>
-              )}
-            </div>
+      {/* Toast flotante */}
+      {toast && (
+        <div className="pointer-events-none fixed inset-x-4 top-16 z-40 flex justify-center">
+          <div className="pointer-events-auto flex items-center gap-2.5 rounded-2xl border border-[#27272A] bg-[#121215] px-4 py-2.5 text-xs text-[#FAFAFA] shadow-xl">
+            <ToastIcon
+              aria-hidden="true"
+              strokeWidth={1.75}
+              className="h-4 w-4 shrink-0 text-[#A1A1AA]"
+            />
+            <span>{toast.message}</span>
+            {toast.action && (
+              <button
+                type="button"
+                onClick={() => {
+                  toast.action?.onClick();
+                  dismissToast();
+                }}
+                className="ml-1 rounded-full bg-[#FFFFFF] px-2.5 py-1 text-[11px] font-semibold text-[#09090B] transition hover:bg-[#E4E4E7]"
+              >
+                {toast.action.label}
+              </button>
+            )}
           </div>
-        )}
+        </div>
+      )}
 
-        {/* Carrusel deslizable horizontal de 5 pantallas */}
-        <main
-          ref={pagerRef}
-          onScroll={handlePagerScroll}
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerEnd}
-          onPointerCancel={handlePointerEnd}
-          className="no-scrollbar relative flex flex-1 snap-x snap-mandatory overflow-x-auto overflow-y-hidden scroll-smooth"
-        >
-          {loading ? (
-            <div className="flex h-full w-full shrink-0 items-center justify-center text-xs text-[#8E8E93]">
-              Cargando {BRAND_CONFIG.appName}...
-            </div>
-          ) : (
-            <>
-              {/* Pantalla 0: Aula */}
-              <div
-                style={{ opacity: Math.max(0.5, 1 - Math.abs(swipeProgress - 0) * 0.45) }}
-                className="no-scrollbar h-full w-full shrink-0 snap-center overflow-y-auto overscroll-y-contain transition-opacity duration-150"
-              >
-                <ClassroomView
-                  tasks={tasks}
-                />
-              </div>
+      {loading ? (
+        <div className="flex flex-1 items-center justify-center text-xs text-[#A1A1AA]">
+          Cargando {BRAND_CONFIG.appName}...
+        </div>
+      ) : (
+        <>
+          {/* ============================================================== */}
+          {/* LAYOUT ESCRITORIO (>= 768px): 2 COLUMNAS REALES (NO MÓVIL)     */}
+          {/* Izquierda: Captura rápida + Horario en vivo                    */}
+          {/* Derecha: Enfoque actual + Pendientes                           */}
+          {/* ============================================================== */}
+          <div className="mx-auto hidden min-h-0 w-full max-w-[1380px] flex-1 md:grid md:grid-cols-[390px_1fr] lg:grid-cols-[430px_1fr]">
+            <aside className="no-scrollbar flex flex-col gap-5 overflow-y-auto border-r border-[#27272A] p-6">
+              <CapturePanel
+                compact
+                isRecording={voice.isRecording}
+                elapsedSec={voice.elapsedSec}
+                audioLevel={voice.audioLevel}
+                frequencyBands={voice.frequencyBands}
+                liveTranscript={voice.liveTranscript}
+                micError={voice.micError}
+                speechSupported={voice.speechSupported}
+                handsFreeEnabled={voice.handsFreeEnabled}
+                handsFreeStatus={voice.handsFreeStatus}
+                handsFreeBuffer={voice.handsFreeBuffer}
+                lastWakeResult={lastWakeResult}
+                onStartRecording={voice.startRecording}
+                onStopRecording={voice.stopRecording}
+                onToggleHandsFree={voice.toggleHandsFree}
+                onClearMicError={voice.clearMicError}
+                onAddTasks={addTasks}
+                onNotify={showToast}
+              />
 
-              {/* Pantalla 1: Escuela */}
-              <div
-                style={{ opacity: Math.max(0.5, 1 - Math.abs(swipeProgress - 1) * 0.45) }}
-                className="no-scrollbar h-full w-full shrink-0 snap-center overflow-y-auto overscroll-y-contain transition-opacity duration-150"
-              >
-                <TasksView
+              <LiveSchedulePanel tasks={tasks} compact />
+            </aside>
+
+            <main className="no-scrollbar space-y-8 overflow-y-auto p-6 lg:p-8">
+              <TodayView
+                tasks={tasks}
+                showSchedule={false}
+                onSetProgress={(id, st) => void setTaskProgress(id, st)}
+                onQuickRename={handleQuickRename}
+                onDeleteTask={(id) => void deleteTask(id)}
+              />
+
+              <div className="border-t border-[#27272A] pt-6">
+                <AllTasksView
                   tasks={tasks}
-                  onToggleTask={toggleTask}
-                  onEditTask={setEditingTask}
-                  onDeleteTask={deleteTask}
+                  showInlineAdd={false}
+                  onSetProgress={(id, st) => void setTaskProgress(id, st)}
+                  onQuickRename={handleQuickRename}
+                  onDeleteTask={(id) => void deleteTask(id)}
                   onAddTasks={addTasks}
                   onClearCompleted={clearCompletedTasks}
                   onNotify={showToast}
                 />
               </div>
+            </main>
+          </div>
 
-              {/* Pantalla 2: Grabar (En el puro centro, inicio por defecto) */}
+          {/* ============================================================== */}
+          {/* LAYOUT MÓVIL (< 768px): 3 VISTAS (Hoy · Capturar · Todo)       */}
+          {/* ============================================================== */}
+          <div className="relative flex min-h-0 flex-1 flex-col md:hidden">
+            <main
+              ref={pagerRef}
+              onScroll={handlePagerScroll}
+              onPointerDown={handlePointerDown}
+              onPointerMove={handlePointerMove}
+              onPointerUp={handlePointerEnd}
+              onPointerCancel={handlePointerEnd}
+              className="no-scrollbar relative flex flex-1 snap-x snap-mandatory overflow-x-auto overflow-y-hidden scroll-smooth"
+            >
+              {/* Vista 0: Hoy */}
               <div
-                style={{ opacity: Math.max(0.5, 1 - Math.abs(swipeProgress - 2) * 0.45) }}
+                style={{ opacity: Math.max(0.55, 1 - Math.abs(swipeProgress - 0) * 0.4) }}
                 className="no-scrollbar h-full w-full shrink-0 snap-center overflow-y-auto overscroll-y-contain transition-opacity duration-150"
               >
-                <RecordView
-                  balance={wallet.balance}
-                  geminiReady={geminiReady}
+                <TodayView
+                  tasks={tasks}
+                  showSchedule
+                  onSetProgress={(id, st) => void setTaskProgress(id, st)}
+                  onQuickRename={handleQuickRename}
+                  onDeleteTask={(id) => void deleteTask(id)}
+                />
+              </div>
+
+              {/* Vista 1: Capturar (inicio por defecto) */}
+              <div
+                style={{ opacity: Math.max(0.55, 1 - Math.abs(swipeProgress - 1) * 0.4) }}
+                className="no-scrollbar h-full w-full shrink-0 snap-center overflow-y-auto overscroll-y-contain transition-opacity duration-150"
+              >
+                <CapturePanel
                   isRecording={voice.isRecording}
                   elapsedSec={voice.elapsedSec}
                   audioLevel={voice.audioLevel}
@@ -516,62 +522,39 @@ export function App() {
                   onToggleHandsFree={voice.toggleHandsFree}
                   onClearMicError={voice.clearMicError}
                   onAddTasks={addTasks}
-                  onRunWithSparkCharge={runWithSparkCharge}
                   onNotify={showToast}
-                  onNavigateTab={navigateToTab}
-                  onChangeWakeTargetMode={setWakeTargetMode}
                 />
               </div>
 
-              {/* Pantalla 3: Personal */}
+              {/* Vista 2: Todo */}
               <div
-                style={{ opacity: Math.max(0.5, 1 - Math.abs(swipeProgress - 3) * 0.45) }}
+                style={{ opacity: Math.max(0.55, 1 - Math.abs(swipeProgress - 2) * 0.4) }}
                 className="no-scrollbar h-full w-full shrink-0 snap-center overflow-y-auto overscroll-y-contain transition-opacity duration-150"
               >
-                <PersonalView
+                <AllTasksView
                   tasks={tasks}
-                  onToggleTask={toggleTask}
-                  onEditTask={setEditingTask}
-                  onDeleteTask={deleteTask}
+                  showInlineAdd
+                  onSetProgress={(id, st) => void setTaskProgress(id, st)}
+                  onQuickRename={handleQuickRename}
+                  onDeleteTask={(id) => void deleteTask(id)}
                   onAddTasks={addTasks}
                   onClearCompleted={clearCompletedTasks}
                   onNotify={showToast}
                 />
               </div>
+            </main>
 
-              {/* Pantalla 4: Cartera */}
-              <div
-                style={{ opacity: Math.max(0.5, 1 - Math.abs(swipeProgress - 4) * 0.45) }}
-                className="no-scrollbar h-full w-full shrink-0 snap-center overflow-y-auto overscroll-y-contain transition-opacity duration-150"
-              >
-                <WalletView
-                  user={user}
-                  wallet={wallet}
-                  onClaimDaily={claimDailyBonus}
-                  onPurchasePack={purchasePack}
-                  onCreditReferralDemo={creditReferralBonus}
-                  onNotify={showToast}
-                />
-              </div>
-            </>
-          )}
-        </main>
-
-        <BottomNav
-          activeIndex={activeIndex}
-          swipeProgress={swipeProgress}
-          pendingCount={pendingCount}
-          isRecording={voice.isRecording}
-          handsFreeArmed={voice.handsFreeEnabled}
-          onSelectTab={navigateToTab}
-        />
-      </div>
-
-      <TaskEditModal
-        task={editingTask}
-        onClose={() => setEditingTask(null)}
-        onSave={updateTask}
-      />
+            <BottomNav
+              activeIndex={activeIndex}
+              swipeProgress={swipeProgress}
+              pendingCount={pendingCount}
+              isRecording={voice.isRecording}
+              handsFreeArmed={voice.handsFreeEnabled}
+              onSelectTab={navigateToTab}
+            />
+          </div>
+        </>
+      )}
 
       <AdminProjectorModal
         open={projectorOpen}

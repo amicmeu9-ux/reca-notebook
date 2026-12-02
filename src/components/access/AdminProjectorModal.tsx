@@ -179,8 +179,8 @@ export function AdminProjectorModal({ open, onClose, onNotify }: AdminProjectorM
               <h2 className="font-display text-base font-bold text-[#FFFFFF] sm:text-lg">
                 Proyector de Clase · 7 días gratis
               </h2>
-              <p className="text-xs text-[#9CA3AF]">
-                Salesians 1r Comerç · Anti-foto cada 25s
+              <p className="text-xs text-[#A1A1AA]">
+                Salesians 1º Comercio · Anti-foto cada 25s
               </p>
             </div>
           </div>

@@ -15,10 +15,38 @@ import type {
   ExtractedTaskDraft,
   NotebookTask,
   SparkTransactionType,
+  TaskProgressStatus,
   TaskSource,
 } from '../types/notebook';
+import { getTodayISO } from '../utils/dateUtils';
 import { playFeedbackTone } from '../utils/mediaUtils';
 import { canRedeemPendingReferral, normalizeReferralCode } from '../utils/referralUtils';
+
+const PROGRESS_STORAGE_KEY = 'reca_task_progress_v1';
+
+interface StoredProgressEntry {
+  status: 'half' | 'skip_today';
+  dateISO: string;
+}
+
+function loadProgressMap(): Record<string, StoredProgressEntry> {
+  try {
+    const raw = localStorage.getItem(PROGRESS_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, StoredProgressEntry>;
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveProgressMap(map: Record<string, StoredProgressEntry>): void {
+  try {
+    localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(map));
+  } catch {
+    // ignore
+  }
+}
 
 export interface ToastNotice {
   id: number;
@@ -50,6 +78,9 @@ export function useNotebookStore() {
     loading: true,
   });
   const [toast, setToast] = useState<ToastNotice | null>(null);
+  const [progressMap, setProgressMap] = useState<Record<string, StoredProgressEntry>>(() =>
+    typeof window !== 'undefined' ? loadProgressMap() : {}
+  );
   const tasksRef = useRef<NotebookTask[]>([]);
   const redeemingRef = useRef(false);
   const verifyingCheckoutRef = useRef(false);
@@ -294,6 +325,63 @@ export function useNotebookStore() {
     [repository, showToast]
   );
 
+  const setTaskProgress = useCallback(
+    async (taskId: string, nextStatus: TaskProgressStatus) => {
+      const target = tasksRef.current.find((t) => t.id === taskId);
+      if (!target) return;
+      const todayISO = getTodayISO();
+
+      if (nextStatus === 'done') {
+        setProgressMap((prev) => {
+          const next = { ...prev };
+          delete next[taskId];
+          saveProgressMap(next);
+          return next;
+        });
+        if (!target.completed) {
+          await repository.toggleTask(taskId);
+        }
+        playFeedbackTone('check');
+        return;
+      }
+
+      if (target.completed) {
+        await repository.toggleTask(taskId);
+      }
+
+      setProgressMap((prev) => {
+        const next = { ...prev };
+        if (nextStatus === 'pending') {
+          delete next[taskId];
+        } else {
+          next[taskId] = { status: nextStatus, dateISO: todayISO };
+        }
+        saveProgressMap(next);
+        return next;
+      });
+      playFeedbackTone('check');
+    },
+    [repository]
+  );
+
+  const enrichedTasks = useMemo<NotebookTask[]>(() => {
+    const todayISO = getTodayISO();
+    return snapshot.tasks.map((task) => {
+      if (task.completed) {
+        return { ...task, progressStatus: 'done' as const };
+      }
+      const entry = progressMap[task.id];
+      if (!entry) {
+        return { ...task, progressStatus: 'pending' as const };
+      }
+      // "Paso hoy" solo aplica durante el día actual; mañana vuelve como pendiente sin culpa
+      if (entry.status === 'skip_today' && entry.dateISO !== todayISO) {
+        return { ...task, progressStatus: 'pending' as const };
+      }
+      return { ...task, progressStatus: entry.status };
+    });
+  }, [snapshot.tasks, progressMap]);
+
   const clearCompletedTasks = useCallback(async () => {
     const removed = await repository.clearCompletedTasks();
     if (removed > 0) {
@@ -356,7 +444,7 @@ export function useNotebookStore() {
     user,
     authReady,
     isFirebaseConfigured,
-    tasks: snapshot.tasks,
+    tasks: enrichedTasks,
     wallet: snapshot.wallet,
     loading: snapshot.loading,
     toast,
@@ -364,6 +452,7 @@ export function useNotebookStore() {
     dismissToast,
     addTasks,
     toggleTask,
+    setTaskProgress,
     updateTask,
     deleteTask,
     clearCompletedTasks,

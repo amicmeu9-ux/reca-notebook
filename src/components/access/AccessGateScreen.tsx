@@ -228,7 +228,7 @@ export function AccessGateScreen({ access, inviteCode, onUnlocked }: AccessGateS
         <div className="text-center">
           <div className="mx-auto mb-3 inline-flex items-center gap-2 rounded-full border border-[#27272A] bg-[#121215] px-3 py-1 text-[11px] font-medium tracking-wide text-[#D4D4D8]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#FFFFFF]" />
-            Salesians · 1r Comerç
+            Salesians · 1º Comercio
           </div>
           <h1 className="font-display text-3xl font-bold tracking-tight text-[#FFFFFF]">Reca</h1>
           <p className="mt-1 text-sm text-[#9CA3AF]">
