@@ -10,6 +10,7 @@ import { SettingsAuthModal } from './components/modals/SettingsAuthModal';
 import { AllTasksView } from './components/views/AllTasksView';
 import { TodayView } from './components/views/TodayView';
 import { BRAND_CONFIG } from './config/brand';
+import { detectModuleForTask } from './config/classroomData';
 import { useNotebookStore } from './hooks/useNotebookStore';
 import { useVoiceCapture } from './hooks/useVoiceCapture';
 import {
@@ -18,8 +19,9 @@ import {
   type AccessStatusResponse,
 } from './services/accessClient';
 import { fetchAiStatus } from './services/ai/geminiClient';
-import type { ExtractedTaskDraft } from './types/notebook';
+import type { ExtractedTaskDraft, NotebookTask } from './types/notebook';
 import { playFeedbackTone } from './utils/mediaUtils';
+import { formatNeutralDueLabel } from './utils/taskPriority';
 import {
   findDueReminders,
   formatReminderMessage,
@@ -41,10 +43,13 @@ export function App() {
     addTasks,
     setTaskProgress,
     setTaskModule,
+    setTaskDate,
     quickAddHalfFinishedForModule,
     updateTask,
     deleteTask,
     clearCompletedTasks,
+    hasDemoTasks,
+    clearDemoTasks,
   } = useNotebookStore();
 
   // Móvil (< 768px): 3 vistas -> 0: Hoy | 1: Capturar (inicio por defecto) | 2: Todo
@@ -173,6 +178,29 @@ export function App() {
       void updateTask(taskId, { title });
     },
     [updateTask]
+  );
+
+  const handleShareTask = useCallback(
+    (task: NotebookTask) => {
+      const mod = detectModuleForTask(task);
+      const dueLabel = formatNeutralDueLabel(task);
+      const prefix = task.isExam ? '[Examen] ' : '';
+      const notesSuffix = task.notes ? ` — ${task.notes}` : '';
+      const text = `${prefix}${task.title} · ${mod.label} · ${dueLabel}${notesSuffix} (Salesians 1º Comercio)`;
+      const waUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
+
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        void navigator.clipboard.writeText(text).catch(() => {});
+      }
+
+      showToast('Copiado para compartir en clase.', 'success', {
+        label: 'WhatsApp',
+        onClick: () => {
+          window.open(waUrl, '_blank', 'noopener,noreferrer');
+        },
+      });
+    },
+    [showToast]
   );
 
   useEffect(() => {
@@ -349,7 +377,7 @@ export function App() {
           : Info;
 
   return (
-    <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-[#09090B] text-[#FAFAFA]">
+    <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-[#09090B] text-[#FAFAFA] md:h-auto md:min-h-[100dvh] md:overflow-visible">
       <TopHeader
         isAdmin={isAdmin}
         trialLabel={trialLabel}
@@ -388,9 +416,9 @@ export function App() {
         </div>
       ) : (
         <>
-          {/* ESCRITORIO (>= 768px): Dashboard 2 columnas (Izquierda: Captura + Horario en vivo | Derecha: Tareas) */}
-          <div className="mx-auto hidden min-h-0 w-full max-w-[1380px] flex-1 md:grid md:grid-cols-[400px_1fr] lg:grid-cols-[430px_1fr]">
-            <aside className="no-scrollbar flex flex-col gap-5 overflow-y-auto border-r border-[#27272A] p-6">
+          {/* ESCRITORIO (>= 768px): Dashboard 2 columnas con columna izquierda sticky */}
+          <div className="mx-auto hidden w-full max-w-[1380px] flex-1 md:grid md:grid-cols-[400px_1fr] md:items-start lg:grid-cols-[430px_1fr]">
+            <aside className="no-scrollbar sticky top-[65px] flex max-h-[calc(100dvh-65px)] flex-col gap-4 self-start overflow-y-auto border-r border-[#27272A] p-5">
               <CapturePanel
                 compact
                 isRecording={voice.isRecording}
@@ -414,14 +442,18 @@ export function App() {
               />
             </aside>
 
-            <main className="no-scrollbar space-y-8 overflow-y-auto p-6 lg:p-8">
+            <main className="space-y-8 p-6 lg:p-8">
               <TodayView
                 tasks={tasks}
+                hasDemoTasks={hasDemoTasks}
+                onClearDemoTasks={() => void clearDemoTasks()}
                 showSchedule={false}
                 onSetProgress={(id, st) => void setTaskProgress(id, st)}
                 onChangeModule={(id, mod) => void setTaskModule(id, mod)}
+                onChangeDate={(id, d) => void setTaskDate(id, d)}
                 onQuickHalfFinished={(mod) => void quickAddHalfFinishedForModule(mod)}
                 onQuickRename={handleQuickRename}
+                onShareTask={handleShareTask}
                 onDeleteTask={(id) => void deleteTask(id)}
               />
 
@@ -431,7 +463,9 @@ export function App() {
                   showInlineAdd={false}
                   onSetProgress={(id, st) => void setTaskProgress(id, st)}
                   onChangeModule={(id, mod) => void setTaskModule(id, mod)}
+                  onChangeDate={(id, d) => void setTaskDate(id, d)}
                   onQuickRename={handleQuickRename}
+                  onShareTask={handleShareTask}
                   onDeleteTask={(id) => void deleteTask(id)}
                   onAddTasks={addTasks}
                   onClearCompleted={clearCompletedTasks}
@@ -459,13 +493,17 @@ export function App() {
               >
                 <TodayView
                   tasks={tasks}
+                  hasDemoTasks={hasDemoTasks}
+                  onClearDemoTasks={() => void clearDemoTasks()}
                   showSchedule
                   isAdmin={isAdmin}
                   onOpenProjector={() => setProjectorOpen(true)}
                   onSetProgress={(id, st) => void setTaskProgress(id, st)}
                   onChangeModule={(id, mod) => void setTaskModule(id, mod)}
+                  onChangeDate={(id, d) => void setTaskDate(id, d)}
                   onQuickHalfFinished={(mod) => void quickAddHalfFinishedForModule(mod)}
                   onQuickRename={handleQuickRename}
+                  onShareTask={handleShareTask}
                   onDeleteTask={(id) => void deleteTask(id)}
                 />
               </div>
@@ -500,7 +538,9 @@ export function App() {
                   showInlineAdd
                   onSetProgress={(id, st) => void setTaskProgress(id, st)}
                   onChangeModule={(id, mod) => void setTaskModule(id, mod)}
+                  onChangeDate={(id, d) => void setTaskDate(id, d)}
                   onQuickRename={handleQuickRename}
+                  onShareTask={handleShareTask}
                   onDeleteTask={(id) => void deleteTask(id)}
                   onAddTasks={addTasks}
                   onClearCompleted={clearCompletedTasks}

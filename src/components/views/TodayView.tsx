@@ -1,4 +1,4 @@
-import { Check, CheckCircle2, Plus } from 'lucide-react';
+import { Check, CheckCircle2, Plus, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 import { getTodayUniqueModules, type ModuleId } from '../../config/classroomData';
 import type { NotebookTask, TaskProgressStatus } from '../../types/notebook';
@@ -11,10 +11,14 @@ const EXIT_CHECK_DISMISS_KEY = 'reca_exit_check_done_date';
 
 interface TodayViewProps {
   tasks: NotebookTask[];
+  hasDemoTasks?: boolean;
+  onClearDemoTasks?: () => void;
   onSetProgress: (taskId: string, status: TaskProgressStatus) => void;
   onChangeModule: (taskId: string, moduleId: ModuleId) => void;
+  onChangeDate: (taskId: string, dueDate: string | null) => void;
   onQuickHalfFinished: (moduleId: ModuleId) => void;
   onQuickRename: (taskId: string, title: string) => void;
+  onShareTask: (task: NotebookTask) => void;
   onDeleteTask: (taskId: string) => void;
   showSchedule?: boolean;
   isAdmin?: boolean;
@@ -23,10 +27,14 @@ interface TodayViewProps {
 
 export function TodayView({
   tasks,
+  hasDemoTasks = false,
+  onClearDemoTasks,
   onSetProgress,
   onChangeModule,
+  onChangeDate,
   onQuickHalfFinished,
   onQuickRename,
+  onShareTask,
   onDeleteTask,
   showSchedule = true,
   isAdmin = false,
@@ -72,8 +80,27 @@ export function TodayView({
     month: 'long',
   });
 
+  const activeCount = focusTasks.length + tomorrowPriority.length;
+
   return (
     <div className="space-y-5 bg-[#09090B] px-5 pb-32 pt-4 md:px-0 md:pb-0 md:pt-0">
+      {/* Barra discreta para borrar datos de ejemplo en 1 toque */}
+      {hasDemoTasks && onClearDemoTasks && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#27272A] bg-[#121215] px-3.5 py-2">
+          <span className="text-xs text-[#A1A1AA]">
+            Modo demostración con tareas de ejemplo.
+          </span>
+          <button
+            type="button"
+            onClick={onClearDemoTasks}
+            className="inline-flex h-7 items-center gap-1.5 rounded-full bg-[#FFFFFF] px-3 text-[11px] font-semibold text-[#09090B] transition hover:bg-[#E4E4E7] active:scale-95"
+          >
+            <RotateCcw className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
+            <span>Empezar de cero (borrar ejemplos)</span>
+          </button>
+        </div>
+      )}
+
       <div className="flex items-end justify-between gap-3">
         <div>
           <p className="font-mono text-[11px] uppercase tracking-wider text-[#A1A1AA]">
@@ -84,7 +111,7 @@ export function TodayView({
           </h1>
         </div>
         <span className="rounded-full border border-[#27272A] bg-[#121215] px-2.5 py-1 font-mono text-xs text-[#A1A1AA]">
-          {focusTasks.length + tomorrowPriority.length} activas
+          {activeCount === 1 ? '1 activa' : `${activeCount} activas`}
         </span>
       </div>
 
@@ -96,7 +123,9 @@ export function TodayView({
             task={task}
             onSetProgress={onSetProgress}
             onChangeModule={onChangeModule}
+            onChangeDate={onChangeDate}
             onQuickRename={onQuickRename}
+            onShare={onShareTask}
             onDelete={onDeleteTask}
           />
         ))}
@@ -107,7 +136,9 @@ export function TodayView({
             task={task}
             onSetProgress={onSetProgress}
             onChangeModule={onChangeModule}
+            onChangeDate={onChangeDate}
             onQuickRename={onQuickRename}
+            onShare={onShareTask}
             onDelete={onDeleteTask}
           />
         ))}

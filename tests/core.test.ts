@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BRAND_CONFIG, formatCurrencyAmount } from '../src/config/brand';
 import { detectModuleForTask, getDayBeforeNextClassISO } from '../src/config/classroomData';
-import { getTomorrowUrgencyInfo } from '../src/utils/taskPriority';
+import { formatShortDateEs, getTomorrowUrgencyInfo } from '../src/utils/taskPriority';
 import type { NotebookTask } from '../src/types/notebook';
 import { addDaysISO, formatDueDateEs, getDailyCooldownStatus, getTodayISO } from '../src/utils/dateUtils';
 import { buildBackupJson, parseBackupJson } from '../src/utils/backupUtils';
@@ -673,5 +673,32 @@ describe('Salesians 1º Comercio — Módulos, urgencia real y reprogramación A
     const inglesNext = getDayBeforeNextClassISO('ingles', '2026-12-02');
     expect(inglesNext.targetISO).toBe('2026-12-07');
     expect(inglesNext.nextClassDayName).toBe('Martes');
+  });
+
+  it('formatea fechas cortas en castellano sin mostrar YYYY-MM-DD crudo', () => {
+    expect(formatShortDateEs('2026-12-02', null, '2026-12-02')).toBe('Hoy');
+    expect(formatShortDateEs('2026-12-03', null, '2026-12-02')).toBe('Mañana');
+    const formatted = formatShortDateEs('2026-12-07', null, '2026-12-02');
+    expect(formatted).not.toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(formatted.toLowerCase()).toContain('7');
+    expect(formatted.toLowerCase()).toContain('dic');
+  });
+
+  it('limpia referencias temporales al inicio del título y evita duplicados de examen', async () => {
+    const prevKey = process.env.GEMINI_API_KEY;
+    delete process.env.GEMINI_API_KEY;
+    try {
+      const res = await handleBrainDumpRequest({
+        transcript: 'acabar lo de inglés de ayer y el viernes examen marketing',
+        today: '2026-12-02',
+      });
+      expect(res.tasks.length).toBe(2);
+      const titles = res.tasks.map((t: { title: string }) => t.title.toLowerCase());
+      expect(titles.some((t: string) => t.startsWith('el viernes'))).toBe(false);
+      expect(titles.some((t: string) => t.includes('realizar un examen'))).toBe(false);
+      expect(titles.some((t: string) => t.includes('examen') && t.includes('marketing'))).toBe(true);
+    } finally {
+      if (prevKey) process.env.GEMINI_API_KEY = prevKey;
+    }
   });
 });

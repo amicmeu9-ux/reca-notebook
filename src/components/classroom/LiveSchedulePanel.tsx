@@ -6,7 +6,7 @@ import {
   type DaySchedule,
 } from '../../config/classroomData';
 import type { NotebookTask } from '../../types/notebook';
-import { getTomorrowUrgencyInfo } from '../../utils/taskPriority';
+import { formatShortDateEs, getTomorrowUrgencyInfo } from '../../utils/taskPriority';
 
 interface LiveSchedulePanelProps {
   tasks: NotebookTask[];
@@ -76,18 +76,26 @@ export function LiveSchedulePanel({
 
   const focusIdx = currentIdx !== -1 ? currentIdx : nextIdx;
 
-  // Auto-scroll suave para dejar la clase AHORA / SIGUIENTE arriba del bloque
+  // Auto-scroll limpio: alinea la clase AHORA / SIGUIENTE exactamente al inicio sin cortar la tarjeta anterior
   useEffect(() => {
-    if (!isViewingToday || focusIdx <= 0) return;
     const container = listRef.current;
+    if (!container) return;
+    if (!compact) return;
+
+    if (!isViewingToday || focusIdx <= 0) {
+      container.scrollTo({ top: 0, behavior: 'auto' });
+      return;
+    }
+
     const target = focusItemRef.current;
-    if (!container || !target) return;
-    if (compact) {
+    if (!target) return;
+    const raf = window.requestAnimationFrame(() => {
       container.scrollTo({
-        top: Math.max(0, target.offsetTop - 4),
+        top: Math.max(0, target.offsetTop),
         behavior: 'smooth',
       });
-    }
+    });
+    return () => window.cancelAnimationFrame(raf);
   }, [isViewingToday, focusIdx, selectedDayShort, compact]);
 
   const activeTasks = tasks.filter((t) => !t.completed);
@@ -156,11 +164,12 @@ export function LiveSchedulePanel({
         })}
       </div>
 
-      {/* Sesiones del día con atenuación de clases pasadas y auto-foco en AHORA / SIGUIENTE */}
-      <div
-        ref={listRef}
-        className={`relative space-y-2 ${compact ? 'max-h-[340px] overflow-y-auto pr-0.5' : ''}`}
-      >
+      {/* Sesiones del día con separador limpio y scroll aislado (sin cortes bajo L M X J V) */}
+      <div className="border-t border-[#27272A]/80 pt-2.5">
+        <div
+          ref={listRef}
+          className={`no-scrollbar relative space-y-2 ${compact ? 'max-h-[280px] overflow-y-auto pr-0.5' : ''}`}
+        >
         {currentDaySchedule.periods.map((period, idx) => {
           const isNow = idx === currentIdx;
           const isNext = idx === nextIdx;
@@ -237,7 +246,7 @@ export function LiveSchedulePanel({
                         </span>
                         {t.dueDate && (
                           <span className="shrink-0 font-mono text-[10px] opacity-80">
-                            {t.dueDate}
+                            {formatShortDateEs(t.dueDate)}
                           </span>
                         )}
                       </div>
@@ -248,6 +257,7 @@ export function LiveSchedulePanel({
             </div>
           );
         })}
+        </div>
       </div>
     </section>
   );

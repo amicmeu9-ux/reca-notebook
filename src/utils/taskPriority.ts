@@ -38,27 +38,36 @@ export function isTomorrowFirstThing(task: NotebookTask, todayISO = getTodayISO(
   return Boolean(info?.isCoralCritical);
 }
 
-export function formatNeutralDueLabel(task: NotebookTask, todayISO = getTodayISO()): string {
-  if (!task.dueDate) return 'Sin fecha';
+export function formatShortDateEs(
+  dueDate: string | null | undefined,
+  dueTime?: string | null,
+  todayISO = getTodayISO()
+): string {
+  if (!dueDate) return 'Sin fecha';
   const tomorrowISO = addDaysISO(todayISO, 1);
-  if (task.dueDate === todayISO) {
-    return task.dueTime ? `Hoy · ${task.dueTime}` : 'Hoy';
+  if (dueDate === todayISO) {
+    return dueTime ? `Hoy · ${dueTime}` : 'Hoy';
   }
-  if (task.dueDate === tomorrowISO) {
-    return task.dueTime ? `Mañana · ${task.dueTime}` : 'Mañana';
-  }
-  if (task.dueDate < todayISO) {
-    return 'En curso';
+  if (dueDate === tomorrowISO) {
+    return dueTime ? `Mañana · ${dueTime}` : 'Mañana';
   }
   try {
-    const d = new Date(`${task.dueDate}T12:00:00`);
+    const d = new Date(`${dueDate}T12:00:00`);
     const label = d.toLocaleDateString('es-ES', {
       weekday: 'short',
       day: 'numeric',
       month: 'short',
     });
-    return task.dueTime ? `${label} · ${task.dueTime}` : label;
+    return dueTime ? `${label} · ${dueTime}` : label;
   } catch {
-    return task.dueDate;
+    return dueDate;
   }
+}
+
+export function formatNeutralDueLabel(task: NotebookTask, todayISO = getTodayISO()): string {
+  if (!task.dueDate) return 'Sin fecha';
+  if (task.dueDate < todayISO) {
+    return 'En curso';
+  }
+  return formatShortDateEs(task.dueDate, task.dueTime, todayISO);
 }

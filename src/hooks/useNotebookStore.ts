@@ -27,9 +27,27 @@ import type {
 import { addDaysISO, getTodayISO } from '../utils/dateUtils';
 import { playFeedbackTone } from '../utils/mediaUtils';
 import { canRedeemPendingReferral, normalizeReferralCode } from '../utils/referralUtils';
+import { formatShortDateEs } from '../utils/taskPriority';
 
 const PROGRESS_STORAGE_KEY = 'reca_task_progress_v1';
 const MODULE_STORAGE_KEY = 'reca_task_modules_v1';
+const DEMO_CLEARED_KEY = 'reca_demo_cleared_v1';
+
+function isStarterDemoTask(task: NotebookTask): boolean {
+  if (task.title === 'Ejercicios de Inglés' && task.notes === 'Vocabulario comercial · Unidad 4') {
+    return true;
+  }
+  if (task.title === 'Examen de Marketing' && task.notes === 'Temas 1-3 · Aula Comercio') {
+    return true;
+  }
+  if (task.title === 'Presupuesto de Compras' && task.notes === 'Comparativa de proveedores') {
+    return true;
+  }
+  if (task.title === 'Cita dental' && !task.notes && task.dueTime === '17:30') {
+    return true;
+  }
+  return false;
+}
 
 interface StoredProgressEntry {
   status: 'half' | 'skip_today';
@@ -110,6 +128,14 @@ export function useNotebookStore() {
   const [moduleMap, setModuleMap] = useState<Record<string, ModuleId>>(() =>
     typeof window !== 'undefined' ? loadModuleMap() : {}
   );
+  const [demoCleared, setDemoCleared] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return localStorage.getItem(DEMO_CLEARED_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
   const tasksRef = useRef<NotebookTask[]>([]);
   const redeemingRef = useRef(false);
   const verifyingCheckoutRef = useRef(false);
@@ -396,6 +422,10 @@ export function useNotebookStore() {
       }
 
       if (nextStatus === 'half') {
+        if (target.isExam) {
+          showToast('La fecha oficial de un examen no se mueve.', 'info');
+          return;
+        }
         const mod = detectModuleForTask(target, moduleMap[taskId]);
         const { targetISO, nextClassDayName } = getDayBeforeNextClassISO(mod.id, todayISO);
         await repository.updateTask(taskId, { dueDate: targetISO });
@@ -415,15 +445,23 @@ export function useNotebookStore() {
       }
 
       if (nextStatus === 'skip_today') {
-        const tomorrowISO = addDaysISO(todayISO, 1);
-        await repository.updateTask(taskId, { dueDate: tomorrowISO });
+        // Proteger fecha oficial de EXAMEN: solo oculta el recordatorio de estudio de hoy
+        if (!target.isExam) {
+          const tomorrowISO = addDaysISO(todayISO, 1);
+          await repository.updateTask(taskId, { dueDate: tomorrowISO });
+        }
         setProgressMap((prev) => {
           const next = { ...prev, [taskId]: { status: 'skip_today' as const, dateISO: todayISO } };
           saveProgressMap(next);
           return next;
         });
         playFeedbackTone('check');
-        showToast('Movida a mañana sin estrés.', 'info');
+        showToast(
+          target.isExam
+            ? 'Recordatorio oculto por hoy · Fecha del examen intacta.'
+            : 'Movida a mañana sin estrés.',
+          'info'
+        );
         return;
       }
 
@@ -436,6 +474,25 @@ export function useNotebookStore() {
       playFeedbackTone('check');
     },
     [moduleMap, repository, showToast]
+  );
+
+  const setTaskDate = useCallback(
+    async (taskId: string, dueDate: string | null) => {
+      await repository.updateTask(taskId, { dueDate });
+      setProgressMap((prev) => {
+        if (!prev[taskId]) return prev;
+        const next = { ...prev };
+        delete next[taskId];
+        saveProgressMap(next);
+        return next;
+      });
+      playFeedbackTone('check');
+      showToast(
+        dueDate ? `Fecha actualizada: ${formatShortDateEs(dueDate)}.` : 'Fecha eliminada.',
+        'info'
+      );
+    },
+    [repository, showToast]
   );
 
   const quickAddHalfFinishedForModule = useCallback(
@@ -511,6 +568,28 @@ export function useNotebookStore() {
     return removed;
   }, [repository, showToast]);
 
+  const demoTaskIds = useMemo(
+    () => snapshot.tasks.filter(isStarterDemoTask).map((t) => t.id),
+    [snapshot.tasks]
+  );
+
+  const hasDemoTasks = !demoCleared && demoTaskIds.length > 0;
+
+  const clearDemoTasks = useCallback(async () => {
+    const ids = tasksRef.current.filter(isStarterDemoTask).map((t) => t.id);
+    for (const id of ids) {
+      await repository.deleteTask(id);
+    }
+    setDemoCleared(true);
+    try {
+      localStorage.setItem(DEMO_CLEARED_KEY, '1');
+    } catch {
+      // ignore
+    }
+    playFeedbackTone('check');
+    showToast('Ejemplos borrados. Ya puedes empezar de cero.', 'success');
+  }, [repository, showToast]);
+
   const runWithSparkCharge = useCallback(
     async <T,>(
       cost: number,
@@ -572,10 +651,13 @@ export function useNotebookStore() {
     toggleTask,
     setTaskProgress,
     setTaskModule,
+    setTaskDate,
     quickAddHalfFinishedForModule,
     updateTask,
     deleteTask,
     clearCompletedTasks,
+    hasDemoTasks,
+    clearDemoTasks,
     runWithSparkCharge,
     claimDailyBonus,
     purchasePack,

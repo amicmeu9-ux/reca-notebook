@@ -1,9 +1,11 @@
 import {
   AlertTriangle,
+  Calendar,
   Check,
   ChevronDown,
   CircleDot,
   Clock,
+  Share2,
   SkipForward,
   Trash2,
 } from 'lucide-react';
@@ -11,16 +13,20 @@ import { useState, type FormEvent } from 'react';
 import {
   CYCLE_MODULES,
   detectModuleForTask,
+  getNextClassDateForModule,
   type ModuleId,
 } from '../../config/classroomData';
 import type { NotebookTask, TaskProgressStatus } from '../../types/notebook';
+import { addDaysISO, getTodayISO } from '../../utils/dateUtils';
 import { formatNeutralDueLabel, getTomorrowUrgencyInfo } from '../../utils/taskPriority';
 
 interface AntiAgendaTaskCardProps {
   task: NotebookTask;
   onSetProgress: (taskId: string, status: TaskProgressStatus) => void;
   onChangeModule: (taskId: string, moduleId: ModuleId) => void;
+  onChangeDate: (taskId: string, dueDate: string | null) => void;
   onQuickRename: (taskId: string, title: string) => void;
+  onShare: (task: NotebookTask) => void;
   onDelete: (taskId: string) => void;
 }
 
@@ -28,21 +34,28 @@ export function AntiAgendaTaskCard({
   task,
   onSetProgress,
   onChangeModule,
+  onChangeDate,
   onQuickRename,
+  onShare,
   onDelete,
 }: AntiAgendaTaskCardProps) {
   const [editingInline, setEditingInline] = useState(false);
   const [pickingModule, setPickingModule] = useState(false);
+  const [pickingDate, setPickingDate] = useState(false);
   const [draftTitle, setDraftTitle] = useState(task.title);
+
+  const todayISO = getTodayISO();
+  const tomorrowISO = addDaysISO(todayISO, 1);
 
   const status: TaskProgressStatus = task.completed
     ? 'done'
     : task.progressStatus || 'pending';
 
   const moduleInfo = detectModuleForTask(task);
-  const tomorrowInfo = getTomorrowUrgencyInfo(task);
+  const nextClass = getNextClassDateForModule(moduleInfo.id, todayISO);
+  const tomorrowInfo = getTomorrowUrgencyInfo(task, todayISO);
   const isCoralCritical = Boolean(tomorrowInfo?.isCoralCritical);
-  const dueLabel = formatNeutralDueLabel(task);
+  const dueLabel = formatNeutralDueLabel(task, todayISO);
 
   const handleRenameSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -109,11 +122,14 @@ export function AntiAgendaTaskCard({
             </button>
           )}
 
-          {/* Metadatos: Módulo específico clicable (con su punto de color) + fecha + examen */}
+          {/* Metadatos: Módulo clicable + fecha clicable + examen */}
           <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-[#A1A1AA]">
             <button
               type="button"
-              onClick={() => setPickingModule((v) => !v)}
+              onClick={() => {
+                setPickingDate(false);
+                setPickingModule((v) => !v);
+              }}
               title="Toca para cambiar de asignatura"
               className="inline-flex items-center gap-1.5 rounded-full border border-[#27272A] bg-[#09090B] px-2 py-0.5 text-[11px] font-medium text-[#FAFAFA] transition hover:border-[#3F3F46]"
             >
@@ -132,10 +148,23 @@ export function AntiAgendaTaskCard({
               </span>
             )}
 
-            <span className="inline-flex items-center gap-1 font-mono text-[11px]">
+            <button
+              type="button"
+              onClick={() => {
+                setPickingModule(false);
+                setPickingDate((v) => !v);
+              }}
+              title="Toca para cambiar la fecha"
+              className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[11px] transition ${
+                pickingDate
+                  ? 'border-[#FFFFFF] bg-[#FFFFFF] text-[#09090B]'
+                  : 'border-transparent text-[#A1A1AA] hover:border-[#27272A] hover:bg-[#09090B] hover:text-[#FAFAFA]'
+              }`}
+            >
               <Clock className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
               <span>{dueLabel}</span>
-            </span>
+              <ChevronDown className="h-2.5 w-2.5 opacity-70" strokeWidth={1.75} aria-hidden="true" />
+            </button>
           </div>
 
           {task.notes && (
@@ -143,15 +172,105 @@ export function AntiAgendaTaskCard({
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={() => onDelete(task.id)}
-          aria-label={`Eliminar ${task.title}`}
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[#A1A1AA] transition hover:bg-[#09090B] hover:text-[#FAFAFA]"
-        >
-          <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-        </button>
+        <div className="flex shrink-0 items-center gap-0.5">
+          <button
+            type="button"
+            onClick={() => onShare(task)}
+            title="Copiar / enviar por WhatsApp"
+            aria-label={`Compartir ${task.title}`}
+            className="flex h-7 w-7 items-center justify-center rounded-lg text-[#A1A1AA] transition hover:bg-[#09090B] hover:text-[#FAFAFA]"
+          >
+            <Share2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onDelete(task.id)}
+            aria-label={`Eliminar ${task.title}`}
+            className="flex h-7 w-7 items-center justify-center rounded-lg text-[#A1A1AA] transition hover:bg-[#09090B] hover:text-[#FAFAFA]"
+          >
+            <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+          </button>
+        </div>
       </div>
+
+      {/* Selector rápido de fecha en 1 toque */}
+      {pickingDate && (
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5 rounded-xl border border-[#27272A] bg-[#09090B] p-2">
+          <button
+            type="button"
+            onClick={() => {
+              onChangeDate(task.id, todayISO);
+              setPickingDate(false);
+            }}
+            className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+              task.dueDate === todayISO
+                ? 'border-[#FFFFFF] bg-[#FFFFFF] text-[#09090B]'
+                : 'border-[#27272A] bg-[#121215] text-[#A1A1AA] hover:text-[#FAFAFA]'
+            }`}
+          >
+            Hoy
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onChangeDate(task.id, tomorrowISO);
+              setPickingDate(false);
+            }}
+            className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+              task.dueDate === tomorrowISO
+                ? 'border-[#FFFFFF] bg-[#FFFFFF] text-[#09090B]'
+                : 'border-[#27272A] bg-[#121215] text-[#A1A1AA] hover:text-[#FAFAFA]'
+            }`}
+          >
+            Mañana
+          </button>
+          {nextClass && (
+            <button
+              type="button"
+              onClick={() => {
+                onChangeDate(task.id, nextClass.dateISO);
+                setPickingDate(false);
+              }}
+              className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+                task.dueDate === nextClass.dateISO
+                  ? 'border-[#FFFFFF] bg-[#FFFFFF] text-[#09090B]'
+                  : 'border-[#27272A] bg-[#121215] text-[#A1A1AA] hover:text-[#FAFAFA]'
+              }`}
+            >
+              Próx. clase ({nextClass.dayName.slice(0, 3)})
+            </button>
+          )}
+          <label className="inline-flex items-center gap-1 rounded-full border border-[#27272A] bg-[#121215] px-2.5 py-1 text-[11px] font-medium text-[#FAFAFA] transition hover:border-[#3F3F46]">
+            <Calendar className="h-3 w-3 text-[#A1A1AA]" strokeWidth={1.75} aria-hidden="true" />
+            <input
+              type="date"
+              value={task.dueDate || ''}
+              onChange={(e) => {
+                if (e.target.value) {
+                  onChangeDate(task.id, e.target.value);
+                  setPickingDate(false);
+                }
+              }}
+              style={{ colorScheme: 'dark' }}
+              aria-label="Elegir fecha personalizada"
+              className="w-[106px] cursor-pointer bg-transparent font-mono text-[11px] text-[#FAFAFA] focus:outline-none"
+            />
+          </label>
+          {task.dueDate && (
+            <button
+              type="button"
+              onClick={() => {
+                onChangeDate(task.id, null);
+                setPickingDate(false);
+              }}
+              className="rounded-full border border-[#27272A] bg-transparent px-2.5 py-1 text-[11px] text-[#A1A1AA] transition hover:text-[#FAFAFA]"
+            >
+              Sin fecha
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Selector rápido de asignatura en 1 toque */}
       {pickingModule && (
@@ -199,22 +318,29 @@ export function AntiAgendaTaskCard({
           <span>Hecho</span>
         </button>
 
-        <button
-          type="button"
-          onClick={() => onSetProgress(task.id, status === 'half' ? 'pending' : 'half')}
-          className={`inline-flex h-7 items-center gap-1 rounded-lg border px-2.5 text-[11px] font-medium transition active:scale-[0.97] ${
-            status === 'half'
-              ? 'border-[#FAFAFA] bg-[#27272A] text-[#FAFAFA]'
-              : 'border-[#27272A] bg-transparent text-[#A1A1AA] hover:border-[#3F3F46] hover:text-[#FAFAFA]'
-          }`}
-        >
-          <CircleDot className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
-          <span>A medias</span>
-        </button>
+        {!task.isExam && (
+          <button
+            type="button"
+            onClick={() => onSetProgress(task.id, status === 'half' ? 'pending' : 'half')}
+            className={`inline-flex h-7 items-center gap-1 rounded-lg border px-2.5 text-[11px] font-medium transition active:scale-[0.97] ${
+              status === 'half'
+                ? 'border-[#FAFAFA] bg-[#27272A] text-[#FAFAFA]'
+                : 'border-[#27272A] bg-transparent text-[#A1A1AA] hover:border-[#3F3F46] hover:text-[#FAFAFA]'
+            }`}
+          >
+            <CircleDot className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
+            <span>A medias</span>
+          </button>
+        )}
 
         <button
           type="button"
           onClick={() => onSetProgress(task.id, status === 'skip_today' ? 'pending' : 'skip_today')}
+          title={
+            task.isExam
+              ? 'Oculta el aviso hoy sin alterar la fecha oficial del examen'
+              : 'Posponer a mañana'
+          }
           className={`inline-flex h-7 items-center gap-1 rounded-lg border px-2.5 text-[11px] font-medium transition active:scale-[0.97] ${
             status === 'skip_today'
               ? 'border-[#FAFAFA] bg-[#27272A] text-[#FAFAFA]'

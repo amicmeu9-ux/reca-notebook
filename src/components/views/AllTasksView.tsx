@@ -37,7 +37,9 @@ interface AllTasksViewProps {
   showInlineAdd?: boolean;
   onSetProgress: (taskId: string, status: TaskProgressStatus) => void;
   onChangeModule: (taskId: string, moduleId: ModuleId) => void;
+  onChangeDate: (taskId: string, dueDate: string | null) => void;
   onQuickRename: (taskId: string, title: string) => void;
+  onShareTask: (task: NotebookTask) => void;
   onDeleteTask: (taskId: string) => void;
   onAddTasks: (drafts: ExtractedTaskDraft[], source: TaskSource) => Promise<NotebookTask[]>;
   onClearCompleted: () => Promise<number>;
@@ -49,7 +51,9 @@ export function AllTasksView({
   showInlineAdd = true,
   onSetProgress,
   onChangeModule,
+  onChangeDate,
   onQuickRename,
+  onShareTask,
   onDeleteTask,
   onAddTasks,
   onClearCompleted,
@@ -264,7 +268,9 @@ export function AllTasksView({
               task={task}
               onSetProgress={onSetProgress}
               onChangeModule={onChangeModule}
+              onChangeDate={onChangeDate}
               onQuickRename={onQuickRename}
+              onShare={onShareTask}
               onDelete={onDeleteTask}
             />
           ))}

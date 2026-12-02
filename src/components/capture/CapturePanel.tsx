@@ -16,6 +16,7 @@ import type {
   TaskSource,
 } from '../../types/notebook';
 import { compressImageToJpeg } from '../../utils/mediaUtils';
+import { formatShortDateEs } from '../../utils/taskPriority';
 
 interface CapturePanelProps {
   compact?: boolean;
@@ -347,7 +348,11 @@ export function CapturePanel({
               {latestResult.tasks.map((t, i) => (
                 <li key={`${t.title}-${i}`} className="flex items-center justify-between text-xs text-[#FAFAFA]">
                   <span className="truncate font-medium">{t.title}</span>
-                  {t.dueDate && <span className="ml-2 font-mono text-[11px] text-[#A1A1AA]">{t.dueDate}</span>}
+                  {t.dueDate && (
+                    <span className="ml-2 shrink-0 font-mono text-[11px] text-[#A1A1AA]">
+                      {formatShortDateEs(t.dueDate)}
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>

@@ -295,15 +295,30 @@ function cleanTaskTitle(raw) {
     )
     .trim();
 
-  const withoutTime = text
+  // Eliminar referencias temporales al PRINCIPIO ("el viernes examen marketing" -> "examen marketing")
+  const withoutLeadingTime = text
     .replace(
-      /(?:\s+(?:para\s+)?(?:hoy|mañana|pasado\s+mañana|esta\s+tarde|esta\s+noche|el\s+(?:lunes|martes|miércoles|miercoles|jueves|viernes|sábado|sabado|domingo)|a\s+las\s+\d{1,2}(?::\d{2})?(?:\s+de\s+la\s+(?:mañana|tarde|noche))?))+$/i,
+      /^(?:(?:para\s+)?(?:hoy|mañana|pasado\s+mañana|esta\s+tarde|esta\s+noche|el\s+(?:pr[oó]ximo\s+)?(?:lunes|martes|miércoles|miercoles|jueves|viernes|sábado|sabado|domingo)|a\s+las\s+\d{1,2}(?::\d{2})?(?:\s+de\s+la\s+(?:mañana|tarde|noche))?)[,:\s]+)+/i,
       ''
     )
     .trim();
-  if (withoutTime.length >= 4) {
-    text = withoutTime;
+  if (withoutLeadingTime.length >= 4) {
+    text = withoutLeadingTime;
   }
+
+  // Eliminar referencias temporales al FINAL ("examen marketing el viernes" -> "examen marketing")
+  const withoutTrailingTime = text
+    .replace(
+      /(?:\s+(?:para\s+)?(?:hoy|mañana|pasado\s+mañana|esta\s+tarde|esta\s+noche|el\s+(?:pr[oó]ximo\s+)?(?:lunes|martes|miércoles|miercoles|jueves|viernes|sábado|sabado|domingo)|a\s+las\s+\d{1,2}(?::\d{2})?(?:\s+de\s+la\s+(?:mañana|tarde|noche))?))+$/i,
+      ''
+    )
+    .trim();
+  if (withoutTrailingTime.length >= 4) {
+    text = withoutTrailingTime;
+  }
+
+  // Normalizar frases cortas tipo "examen marketing" -> "Examen de marketing"
+  text = text.replace(/^examen\s+(?!de\b|del\b|final\b|parcial\b)/i, 'Examen de ');
 
   text = text.replace(/^[,;\s-]+|[,;\s.-]+$/g, '').trim();
   if (!text) return 'Nueva tarea';
@@ -413,10 +428,12 @@ function demoSampleWhiteboard(todayISO) {
   };
 }
 
+const GENERIC_EXAM_RE = /^(?:realizar|hacer|tener|preparar)?\s*(?:un\s+)?examen$/i;
+
 function sanitizeTasks(rawTasks, fallbackTodayISO) {
   if (!Array.isArray(rawTasks)) return [];
   const validCategories = new Set(['Estudios', 'Casa', 'Personal']);
-  return rawTasks
+  const normalized = rawTasks
     .filter((item) => item && typeof item.title === 'string' && item.title.trim().length > 0)
     .map((item) => ({
       title: cleanTaskTitle(item.title),
@@ -432,6 +449,30 @@ function sanitizeTasks(rawTasks, fallbackTodayISO) {
       isExam: Boolean(item.isExam),
       notes: typeof item.notes === 'string' && item.notes.trim() ? item.notes.trim() : null,
     }));
+
+  // Evitar duplicados redundantes (ej. "Examen de Marketing" + "Realizar un examen" el mismo día)
+  const deduped = [];
+  const seenKeys = new Set();
+  for (const item of normalized) {
+    const key = `${item.title.toLowerCase()}|${item.dueDate || ''}`;
+    if (seenKeys.has(key)) continue;
+
+    if (GENERIC_EXAM_RE.test(item.title)) {
+      const hasSpecificExam = normalized.some(
+        (other) =>
+          other !== item &&
+          other.isExam &&
+          !GENERIC_EXAM_RE.test(other.title) &&
+          (!item.dueDate || other.dueDate === item.dueDate)
+      );
+      if (hasSpecificExam) continue;
+    }
+
+    seenKeys.add(key);
+    deduped.push(item);
+  }
+
+  return deduped;
 }
 
 export function shouldFallbackModelError(err) {
@@ -530,9 +571,9 @@ export async function handleQuickVoiceRequest(payload, serverApiKey) {
     return demoQuickVoice(text, todayISO);
   }
 
-  const prompt = `Asistente Reca (Salesians 1r Comerç: SAC, Compres 1229, Venda Tècnica, Comerç Electrònic, Dinamització M1223, Magatzem 1228, Màrqueting 1231, IPO, Sostenibilitat, Anglès 0156, Català). ES/CA. Hoy: ${todayISO}.
-Extrae EXACTAMENTE 1 tarea clara:
-- title: 2-5 palabras limpias, sin "tengo que" ni fechas/horas.
+  const prompt = `Asistente Reca (Salesians 1º Comercio: Inglés, Marketing, Compras, Almacén, Atención Cliente, Escaparatismo, Venta Técnica, Comercio Electrónico, Catalán, IPO, Informática, Sostenibilidad). ES/CA. Hoy: ${todayISO}.
+Extrae EXACTAMENTE 1 tarea clara y natural:
+- title: 2-5 palabras limpias en castellano (ej: "Examen de Marketing", "Ejercicios de Inglés"). PROHIBIDO incluir días/horas ("el viernes", "mañana") o frases robóticas ("Realizar un examen").
 - category: "Estudios" (si es asignatura/instituto), "Casa" o "Personal".
 - dueDate: YYYY-MM-DD según ${todayISO} (o null si atemporal).
 - dueTime: HH:mm o null.
@@ -596,9 +637,9 @@ export async function handleBrainDumpRequest(payload, serverApiKey) {
     return demoBrainDump(transcript, todayISO);
   }
 
-  const prompt = `Asistente Reca (Salesians 1r Comerç: SAC, Compres 1229, Venda Tècnica, Comerç Electrònic, Dinamització M1223, Magatzem 1228, Màrqueting 1231, IPO, Sostenibilitat, Anglès 0156, Català). ES/CA. Hoy: ${todayISO}.
-Separa TODAS las tareas/exámenes/recados distintos en tarjetas individuales:
-- title: 2-5 palabras limpias, sin "tengo que" ni fechas/horas.
+  const prompt = `Asistente Reca (Salesians 1º Comercio: Inglés, Marketing, Compras, Almacén, Atención Cliente, Escaparatismo, Venta Técnica, Comercio Electrónico, Catalán, IPO, Informática, Sostenibilidad). ES/CA. Hoy: ${todayISO}.
+Separa cada acción o evento DISTINTO en una única tarjeta (NUNCA crees 2 tareas para un mismo evento ni frases robóticas como "Realizar un examen"):
+- title: 2-5 palabras limpias en castellano (ej: "Examen de Marketing", "Terminar ejercicios de Inglés"). PROHIBIDO incluir días de la semana, "hoy", "mañana" o horas en el título.
 - category: "Estudios" (asignaturas/instituto), "Casa" o "Personal".
 - dueDate: YYYY-MM-DD según ${todayISO} o null.
 - dueTime: HH:mm o null.
