@@ -208,25 +208,25 @@ export function CapturePanel({
     <section
       className={
         compact
-          ? 'space-y-4 rounded-2xl border border-[#27272A] bg-[#121215] p-4'
+          ? 'space-y-2.5 rounded-2xl border border-[#27272A] bg-[#121215] p-3.5'
           : 'flex min-h-full flex-col justify-between space-y-5 bg-[#09090B] px-5 pb-32 pt-4'
       }
     >
       <div className="flex items-center justify-between">
-        <h2 className="font-display text-lg font-semibold tracking-tight text-[#FAFAFA]">
+        <h2 className={`font-display font-semibold tracking-tight text-[#FAFAFA] ${compact ? 'text-base' : 'text-lg'}`}>
           Capturar
         </h2>
         <span className="font-mono text-[11px] text-[#A1A1AA]">Voz · Texto · Foto</span>
       </div>
 
       {/* ÚNICO disparador de voz: botón circular central con acento coral #FF4545 sutil en el anillo */}
-      <div className={`flex flex-col items-center justify-center ${compact ? 'py-2' : 'my-auto py-6'}`}>
+      <div className={`flex flex-col items-center justify-center ${compact ? 'py-1' : 'my-auto py-6'}`}>
         <div className="relative flex items-center justify-center">
           <span
             aria-hidden="true"
             style={{ transform: isRecording ? `scale(${ringScale})` : undefined }}
             className={`pointer-events-none absolute rounded-full transition-all duration-150 ${
-              compact ? 'h-24 w-24' : 'h-32 w-32'
+              compact ? 'h-20 w-20' : 'h-32 w-32'
             } ${
               isRecording
                 ? 'bg-[#FF4545]/25'
@@ -240,7 +240,7 @@ export function CapturePanel({
             disabled={processing}
             aria-label={isRecording ? 'Detener grabación y guardar' : 'Pulsar para hablar'}
             className={`relative flex items-center justify-center rounded-full transition-all duration-150 active:scale-95 disabled:opacity-60 ${
-              compact ? 'h-20 w-20' : 'h-28 w-28'
+              compact ? 'h-16 w-16' : 'h-28 w-28'
             } ${
               isRecording
                 ? 'bg-[#FF4545] text-[#FFFFFF] shadow-[0_0_32px_rgba(255,69,69,0.5)]'
@@ -248,22 +248,22 @@ export function CapturePanel({
             }`}
           >
             {processing ? (
-              <Loader2 className="h-7 w-7 animate-spin" strokeWidth={1.75} aria-hidden="true" />
+              <Loader2 className={compact ? 'h-6 w-6 animate-spin' : 'h-7 w-7 animate-spin'} strokeWidth={1.75} aria-hidden="true" />
             ) : isRecording ? (
-              <Square className="h-6 w-6 fill-current" strokeWidth={1.75} aria-hidden="true" />
+              <Square className={compact ? 'h-5 w-5 fill-current' : 'h-6 w-6 fill-current'} strokeWidth={1.75} aria-hidden="true" />
             ) : (
-              <Mic className={compact ? 'h-7 w-7' : 'h-9 w-9'} strokeWidth={1.75} aria-hidden="true" />
+              <Mic className={compact ? 'h-6 w-6' : 'h-9 w-9'} strokeWidth={1.75} aria-hidden="true" />
             )}
           </button>
         </div>
 
         {/* Ecualizador de 12 bandas */}
-        <div className="mt-4 flex h-5 items-center gap-1" aria-hidden="true">
+        <div className={`flex items-center gap-1 ${compact ? 'mt-2.5 h-3.5' : 'mt-4 h-5'}`} aria-hidden="true">
           {waveformBands.map((band, idx) => (
             <span
               key={idx}
               style={{
-                height: `${isRecording ? Math.max(4, Math.round(band * 20)) : 4}px`,
+                height: `${isRecording ? Math.max(4, Math.round(band * (compact ? 14 : 20))) : 4}px`,
               }}
               className={`w-1 rounded-full transition-all duration-75 ${
                 isRecording ? 'bg-[#FF4545]' : 'bg-[#27272A]'
@@ -272,7 +272,7 @@ export function CapturePanel({
           ))}
         </div>
 
-        <p className="mt-2 font-mono text-xs text-[#A1A1AA]">
+        <p className={`font-mono text-xs text-[#A1A1AA] ${compact ? 'mt-1.5' : 'mt-2'}`}>
           {processing
             ? processingLabel
             : isRecording
@@ -281,16 +281,16 @@ export function CapturePanel({
         </p>
 
         {liveTranscript && isRecording && (
-          <p className="mt-2 max-w-xs text-center text-xs text-[#FAFAFA]">"{liveTranscript}"</p>
+          <p className="mt-1.5 max-w-xs text-center text-xs text-[#FAFAFA]">"{liveTranscript}"</p>
         )}
 
         {micError && (
-          <p className="mt-2 max-w-xs text-center text-xs text-[#A1A1AA]">{micError}</p>
+          <p className="mt-1.5 max-w-xs text-center text-xs text-[#A1A1AA]">{micError}</p>
         )}
       </div>
 
       {/* Input silencioso de 1 línea: Cámara (foto pizarra) + Texto + Enviar (SIEMPRE ArrowUp, nunca otro micro) */}
-      <div className="space-y-3">
+      <div className={compact ? 'space-y-2' : 'space-y-3'}>
         <input
           ref={photoInputRef}
           type="file"
@@ -302,7 +302,9 @@ export function CapturePanel({
 
         <form
           onSubmit={handleQuickLineSubmit}
-          className="flex items-center gap-1.5 rounded-2xl border border-[#27272A] bg-[#09090B] p-1.5 focus-within:border-[#FFFFFF]"
+          className={`flex items-center gap-1.5 rounded-2xl border border-[#27272A] bg-[#09090B] focus-within:border-[#FFFFFF] ${
+            compact ? 'p-1' : 'p-1.5'
+          }`}
         >
           <button
             type="button"
@@ -310,7 +312,9 @@ export function CapturePanel({
             onClick={() => photoInputRef.current?.click()}
             title="Subir foto de pizarra o apuntes"
             aria-label="Subir foto de pizarra o apuntes"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#A1A1AA] transition hover:bg-[#121215] hover:text-[#FAFAFA] active:scale-95 disabled:opacity-40"
+            className={`flex shrink-0 items-center justify-center rounded-xl text-[#A1A1AA] transition hover:bg-[#121215] hover:text-[#FAFAFA] active:scale-95 disabled:opacity-40 ${
+              compact ? 'h-9 w-9' : 'h-11 w-11'
+            }`}
           >
             <Camera className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
           </button>
@@ -321,14 +325,18 @@ export function CapturePanel({
             onChange={(e) => setQuickLine(e.target.value)}
             disabled={processing || isRecording}
             placeholder="Escribe en silencio..."
-            className="min-h-[44px] min-w-0 flex-1 bg-transparent px-1.5 text-sm text-[#FAFAFA] placeholder:text-[#A1A1AA]/70 focus:outline-none"
+            className={`min-w-0 flex-1 bg-transparent px-1.5 text-sm text-[#FAFAFA] placeholder:text-[#A1A1AA]/70 focus:outline-none ${
+              compact ? 'min-h-[36px]' : 'min-h-[44px]'
+            }`}
           />
 
           <button
             type="submit"
             disabled={processing || !hasTypedText}
             aria-label="Enviar texto"
-            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition active:scale-95 ${
+            className={`flex shrink-0 items-center justify-center rounded-xl transition active:scale-95 ${
+              compact ? 'h-9 w-9' : 'h-11 w-11'
+            } ${
               hasTypedText
                 ? 'bg-[#FFFFFF] text-[#09090B] hover:bg-[#E4E4E7]'
                 : 'border border-[#27272A] bg-[#121215] text-[#A1A1AA]/50'

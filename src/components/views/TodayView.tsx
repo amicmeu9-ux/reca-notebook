@@ -1,5 +1,5 @@
 import { Check, CheckCircle2, Plus, RotateCcw } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { getTodayUniqueModules, type ModuleId } from '../../config/classroomData';
 import type { NotebookTask, TaskProgressStatus } from '../../types/notebook';
 import { getTodayISO } from '../../utils/dateUtils';
@@ -41,6 +41,7 @@ export function TodayView({
   onOpenProjector,
 }: TodayViewProps) {
   const todayISO = getTodayISO();
+  const [nowTick, setNowTick] = useState(() => Date.now());
   const [exitCheckDone, setExitCheckDone] = useState<boolean>(() => {
     try {
       return localStorage.getItem(EXIT_CHECK_DISMISS_KEY) === todayISO;
@@ -48,6 +49,11 @@ export function TodayView({
       return false;
     }
   });
+
+  useEffect(() => {
+    const t = window.setInterval(() => setNowTick(Date.now()), 60_000);
+    return () => window.clearInterval(t);
+  }, []);
 
   // Tarjetas de mañana prioritarias (solo primera hora o exámenes mañana, renderizadas directamente sin doble caja)
   const tomorrowPriority = tasks.filter((t) => {
@@ -63,7 +69,7 @@ export function TodayView({
     return !t.dueDate || t.dueDate <= todayISO;
   });
 
-  const todayModules = getTodayUniqueModules();
+  const todayModules = getTodayUniqueModules(new Date(nowTick));
 
   const handleAllUpToDate = () => {
     setExitCheckDone(true);
@@ -84,19 +90,20 @@ export function TodayView({
 
   return (
     <div className="space-y-5 bg-[#09090B] px-5 pb-32 pt-4 md:px-0 md:pb-0 md:pt-0">
-      {/* Barra discreta para borrar datos de ejemplo en 1 toque */}
+      {/* Barra compacta y discreta de 1 sola línea para borrar datos de ejemplo */}
       {hasDemoTasks && onClearDemoTasks && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#27272A] bg-[#121215] px-3.5 py-2">
-          <span className="text-xs text-[#A1A1AA]">
-            Modo demostración con tareas de ejemplo.
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-[#27272A]/80 bg-[#121215]/70 px-3 py-1.5">
+          <span className="truncate text-[11px] text-[#A1A1AA]">
+            Tareas de ejemplo activas
           </span>
           <button
             type="button"
             onClick={onClearDemoTasks}
-            className="inline-flex h-7 items-center gap-1.5 rounded-full bg-[#FFFFFF] px-3 text-[11px] font-semibold text-[#09090B] transition hover:bg-[#E4E4E7] active:scale-95"
+            title="Empezar de cero (borrar ejemplos)"
+            className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 text-[11px] font-medium text-zinc-200 transition hover:bg-zinc-800 active:scale-95"
           >
             <RotateCcw className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
-            <span>Empezar de cero (borrar ejemplos)</span>
+            <span>Empezar de cero</span>
           </button>
         </div>
       )}

@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { BRAND_CONFIG, formatCurrencyAmount } from '../src/config/brand';
-import { detectModuleForTask, getDayBeforeNextClassISO } from '../src/config/classroomData';
+import {
+  detectModuleForTask,
+  getDayBeforeNextClassISO,
+  getTodayUniqueModules,
+} from '../src/config/classroomData';
+import { parseTextToTasksLocally } from '../src/utils/localTaskParser';
 import { formatShortDateEs, getTomorrowUrgencyInfo } from '../src/utils/taskPriority';
 import type { NotebookTask } from '../src/types/notebook';
 import { addDaysISO, formatDueDateEs, getDailyCooldownStatus, getTodayISO } from '../src/utils/dateUtils';
@@ -700,5 +705,36 @@ describe('Salesians 1º Comercio — Módulos, urgencia real y reprogramación A
     } finally {
       if (prevKey) process.env.GEMINI_API_KEY = prevKey;
     }
+  });
+
+  it('filtra clases futuras en el check de salida de hoy (a las 12:55 no sale IPO de 13:25)', () => {
+    // 2026-12-02 es miércoles: Catalán (08:00), Optativa (09:00), Escaparatismo (11:15), IPO (13:25)
+    const at1255 = new Date('2026-12-02T12:55:00');
+    const labels1255 = getTodayUniqueModules(at1255).map((m) => m.label);
+    expect(labels1255).toContain('Catalán');
+    expect(labels1255).toContain('Escaparatismo');
+    expect(labels1255).not.toContain('IPO');
+
+    const at1330 = new Date('2026-12-02T13:30:00');
+    expect(getTodayUniqueModules(at1330).map((m) => m.label)).toContain('IPO');
+
+    const at0745 = new Date('2026-12-02T07:45:00');
+    expect(getTodayUniqueModules(at0745)).toEqual([]);
+  });
+
+  it('respaldo local ante 429 extrae asignaturas, días de semana, mañana y examen sin fallar', () => {
+    expect(shouldFallbackModelError({ message: 'RESOURCE_EXHAUSTED: 429 Too Many Requests' })).toBe(true);
+
+    const res = parseTextToTasksLocally(
+      'mañana entregar presupuesto compras y el viernes examen marketing',
+      '2026-12-02',
+      true
+    );
+    expect(res.tasks.length).toBe(2);
+    expect(res.tasks[0].dueDate).toBe('2026-12-03');
+    expect(res.tasks[0].category).toBe('Estudios');
+    expect(res.tasks[1].isExam).toBe(true);
+    expect(res.tasks[1].dueDate).toBe('2026-12-04');
+    expect(res.tasks[1].title).toBe('Examen de marketing');
   });
 });

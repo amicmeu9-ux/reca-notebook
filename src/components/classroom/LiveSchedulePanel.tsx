@@ -95,9 +95,9 @@ export function LiveSchedulePanel({
   const activeTasks = tasks.filter((t) => !t.completed);
 
   return (
-    <section className="rounded-2xl border border-[#27272A] bg-[#121215] p-4">
+    <section className={`rounded-2xl border border-[#27272A] bg-[#121215] ${compact ? 'p-3.5' : 'p-4'}`}>
       {/* Cabecera en castellano + icono QR discreto solo para creador */}
-      <div className="flex items-center justify-between gap-2 border-b border-[#27272A] pb-3">
+      <div className={`flex items-center justify-between gap-2 border-b border-[#27272A] ${compact ? 'pb-2.5' : 'pb-3'}`}>
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <GraduationCap className="h-4 w-4 shrink-0 text-[#FAFAFA]" strokeWidth={1.75} aria-hidden="true" />
@@ -131,7 +131,7 @@ export function LiveSchedulePanel({
       </div>
 
       {/* Selector semanal L · M · X · J · V */}
-      <div className="my-3 grid grid-cols-5 gap-1.5">
+      <div className={`grid grid-cols-5 gap-1.5 ${compact ? 'my-2.5' : 'my-3'}`}>
         {SALESIANS_1_COMERCIO.schedule.map((day) => {
           const selected = day.dayShort === selectedDayShort;
           return (
@@ -139,7 +139,9 @@ export function LiveSchedulePanel({
               key={day.dayShort}
               type="button"
               onClick={() => setSelectedDayShort(day.dayShort)}
-              className={`flex min-h-[42px] flex-col items-center justify-center rounded-xl border text-xs font-semibold transition ${
+              className={`flex flex-col items-center justify-center rounded-xl border text-xs font-semibold transition ${
+                compact ? 'min-h-[36px]' : 'min-h-[42px]'
+              } ${
                 selected
                   ? 'border-[#FFFFFF] bg-[#FFFFFF] text-[#09090B]'
                   : 'border-[#27272A] bg-[#09090B] text-[#A1A1AA] hover:border-[#3F3F46] hover:text-[#FAFAFA]'

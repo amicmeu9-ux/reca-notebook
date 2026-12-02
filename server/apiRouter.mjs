@@ -28,20 +28,33 @@ import {
 } from './paymentsHandler.mjs';
 
 const RATE_WINDOW_MS = 60_000;
-const RATE_MAX_REQUESTS = 30;
-const aiRateBuckets = new Map();
+const RATE_MAX_PER_STUDENT = 30;
+const RATE_MAX_PER_IP = 240; // Wi-Fi de clase compartido (25-35 alumnos bajo la misma IP NAT)
+const aiStudentBuckets = new Map();
+const aiIpBuckets = new Map();
 
-function checkAiRateLimit(ip) {
+function checkBucket(map, key, maxRequests) {
   const now = Date.now();
-  const prev = aiRateBuckets.get(ip) || [];
+  const prev = map.get(key) || [];
   const active = prev.filter((ts) => now - ts < RATE_WINDOW_MS);
-  if (active.length >= RATE_MAX_REQUESTS) {
-    aiRateBuckets.set(ip, active);
+  if (active.length >= maxRequests) {
+    map.set(key, active);
     return false;
   }
   active.push(now);
-  aiRateBuckets.set(ip, active);
+  map.set(key, active);
   return true;
+}
+
+function checkAiRateLimit(req) {
+  const ip = getClientIp(req);
+  if (!checkBucket(aiIpBuckets, ip, RATE_MAX_PER_IP)) {
+    return false;
+  }
+  const { passToken } = extractTokensFromRequest(req);
+  const fp = String(req.headers?.['x-reca-device-fp'] || '').trim().slice(0, 64);
+  const studentKey = passToken ? `pass:${passToken.slice(-24)}` : fp ? `fp:${fp}` : `ip:${ip}`;
+  return checkBucket(aiStudentBuckets, studentKey, RATE_MAX_PER_STUDENT);
 }
 
 export function sendJson(res, statusCode, payload) {
@@ -288,7 +301,7 @@ export async function handleApiRequest(req, res, options = {}) {
         return true;
       }
 
-      if (!checkAiRateLimit(getClientIp(req))) {
+      if (!checkAiRateLimit(req)) {
         sendJson(res, 429, {
           code: 'RATE_LIMIT',
           error: 'Demasiadas peticiones de IA en poco tiempo. Espera unos segundos.',

@@ -48,6 +48,43 @@ function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
   return win.SpeechRecognition || win.webkitSpeechRecognition || null;
 }
 
+function isIOSDevice(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  return (
+    /iPad|iPhone|iPod/i.test(ua) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  );
+}
+
+function isAppleSafari(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  return isIOSDevice() || (/Safari/i.test(ua) && !/Chrome|Chromium|Android|Edg/i.test(ua));
+}
+
+export function pickSupportedAudioMime(): string {
+  const candidates = [
+    'audio/webm;codecs=opus',
+    'audio/webm',
+    'audio/mp4;codecs=mp4a.40.2',
+    'audio/mp4',
+    'audio/aac',
+    'audio/ogg;codecs=opus',
+  ];
+  if (typeof MediaRecorder === 'undefined' || typeof MediaRecorder.isTypeSupported !== 'function') {
+    return isAppleSafari() ? 'audio/mp4' : '';
+  }
+  for (const mime of candidates) {
+    try {
+      if (MediaRecorder.isTypeSupported(mime)) return mime;
+    } catch {
+      // ignore unsupported query
+    }
+  }
+  return isAppleSafari() ? 'audio/mp4' : '';
+}
+
 export type HandsFreeStatus = 'off' | 'armed' | 'capturing' | 'unsupported' | 'error';
 
 export interface RecordedAudioPayload {
@@ -318,6 +355,9 @@ export function useVoiceCapture({ onWakeCaptureComplete }: UseVoiceCaptureOption
           window.AudioContext ||
           (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
         const audioCtx = new AudioCtx();
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
         const source = audioCtx.createMediaStreamSource(stream);
         const analyser = audioCtx.createAnalyser();
         analyser.fftSize = 256;
@@ -356,23 +396,47 @@ export function useVoiceCapture({ onWakeCaptureComplete }: UseVoiceCaptureOption
         // Medidor opcional
       }
 
-      const preferredTypes = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'];
-      const chosenMime = preferredTypes.find((t) => MediaRecorder.isTypeSupported(t)) || '';
-      const recorder = chosenMime
-        ? new MediaRecorder(stream, { mimeType: chosenMime })
-        : new MediaRecorder(stream);
+      if (typeof MediaRecorder === 'undefined') {
+        setMicError('Este navegador no soporta grabación de audio. Usa el teclado abajo.');
+        stream.getTracks().forEach((t) => t.stop());
+        mediaStreamRef.current = null;
+        cleanupAudioMeter();
+        return;
+      }
 
-      recorderMimeRef.current = recorder.mimeType || chosenMime || 'audio/webm';
+      const appleSafari = isAppleSafari();
+      const chosenMime = pickSupportedAudioMime();
+      let recorder: MediaRecorder;
+      try {
+        recorder = chosenMime
+          ? new MediaRecorder(stream, { mimeType: chosenMime })
+          : new MediaRecorder(stream);
+      } catch {
+        recorder = new MediaRecorder(stream);
+      }
+
+      const defaultFallbackMime = appleSafari ? 'audio/mp4' : 'audio/webm';
+      recorderMimeRef.current = recorder.mimeType || chosenMime || defaultFallbackMime;
       recorder.ondataavailable = (ev) => {
         if (ev.data.size > 0) {
+          if (ev.data.type && (!recorder.mimeType || recorderMimeRef.current === defaultFallbackMime)) {
+            recorderMimeRef.current = ev.data.type;
+          }
           audioChunksRef.current.push(ev.data);
         }
       };
-      recorder.start(250);
+
+      // En iOS Safari / audio/mp4 arrancamos sin timeslice para generar un contenedor MP4 íntegro
+      const isMp4OrSafari = appleSafari || recorderMimeRef.current.includes('mp4') || recorderMimeRef.current.includes('aac');
+      if (isMp4OrSafari) {
+        recorder.start();
+      } else {
+        recorder.start(250);
+      }
       mediaRecorderRef.current = recorder;
 
-      // Transcripción en vivo paralela (si el navegador la soporta)
-      const Ctor = getSpeechRecognitionCtor();
+      // En iOS evitar webkitSpeechRecognition simultáneo con MediaRecorder (compiten por AVAudioSession)
+      const Ctor = isIOSDevice() ? null : getSpeechRecognitionCtor();
       if (Ctor) {
         try {
           const sr = new Ctor();

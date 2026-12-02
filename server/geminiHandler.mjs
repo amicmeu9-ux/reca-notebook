@@ -342,8 +342,8 @@ function demoQuickVoice(text, todayISO) {
   const { dueDate, dueTime } = inferDateAndTime(text, todayISO);
   return {
     mode: 'demo',
-    model: 'demo-local-parser',
-    summary: 'Nota rápida procesada al instante (0 tomas).',
+    model: 'local-classroom-parser',
+    summary: `Guardado al instante: ${clean}`,
     transcript: text,
     tasks: [
       {
@@ -385,8 +385,8 @@ function demoBrainDump(transcript, todayISO) {
 
   return {
     mode: 'demo',
-    model: 'demo-local-parser',
-    summary: `Separadas ${tasks.length} ${tasks.length === 1 ? 'tarea' : 'tareas'} en modo local (añade GEMINI_API_KEY para IA multimodal real).`,
+    model: 'local-classroom-parser',
+    summary: `Separadas ${tasks.length} ${tasks.length === 1 ? 'tarea' : 'tareas'} al instante.`,
     transcript,
     tasks,
   };
@@ -484,7 +484,9 @@ export function shouldFallbackModelError(err) {
   return (
     name === 'APIConnectionTimeoutError' ||
     name === 'AbortError' ||
-    /timed out|timeout|aborted|high demand|deadline expired|unavailable|not found/i.test(msg)
+    /429|resource_exhausted|too many requests|rate limit|quota|timed out|timeout|aborted|high demand|deadline expired|unavailable|not found|fetch failed|econnreset/i.test(
+      msg
+    )
   );
 }
 

@@ -510,19 +510,23 @@ export function getDayBeforeNextClassISO(
 }
 
 /**
- * Devuelve los módulos únicos cursados hoy (o el lunes si es fin de semana)
- * para el check rápido de salida de clase.
+ * Devuelve los módulos únicos cuya clase ya ha empezado hoy (hora inicio <= ahora)
+ * para el check rápido "¿Te quedó algo a medias hoy?".
+ * En fin de semana o antes de la primera clase (08:00) devuelve [].
  */
 export function getTodayUniqueModules(date = new Date()): CycleModule[] {
   const jsDay = date.getDay();
-  const targetDayIndex = jsDay >= 1 && jsDay <= 5 ? jsDay : 1;
-  const schedule =
-    SALESIANS_1_COMERCIO.schedule.find((d) => d.dayIndex === targetDayIndex) ||
-    SALESIANS_1_COMERCIO.schedule[0];
+  if (jsDay < 1 || jsDay > 5) return [];
+
+  const schedule = SALESIANS_1_COMERCIO.schedule.find((d) => d.dayIndex === jsDay);
+  if (!schedule) return [];
+
+  const nowHHMM = `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
 
   const seen = new Set<ModuleId>();
   const result: CycleModule[] = [];
   for (const period of schedule.periods) {
+    if (period.start > nowHHMM) continue;
     if (!seen.has(period.moduleId) && MODULE_MAP[period.moduleId]) {
       seen.add(period.moduleId);
       result.push(MODULE_MAP[period.moduleId]);
