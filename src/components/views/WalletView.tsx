@@ -135,7 +135,7 @@ export function WalletView({
   };
 
   return (
-    <div className="space-y-6 px-5 pb-28 pt-4">
+    <div className="space-y-6 px-5 pb-32 pt-4">
       <div>
         <h1 className="font-display text-[26px] font-medium leading-tight tracking-[-0.025em] text-[#F5F5F7]">
           Cartera y Tienda
@@ -196,7 +196,7 @@ export function WalletView({
         </div>
       </div>
 
-      {/* Bono diario +10 ⚡ */}
+      {/* Bono diario +10 tomas */}
       <div className="nb-card flex items-center justify-between gap-3 rounded-2xl p-4">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#242428] bg-[#1E1E22] text-[#F5F5F7]">

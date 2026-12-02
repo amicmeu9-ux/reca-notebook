@@ -359,7 +359,7 @@ export function App() {
 
   if (accessChecking) {
     return (
-      <div className="flex h-[100dvh] w-full items-center justify-center bg-[#0D0D0F] text-xs text-[#8E8E93]">
+      <div className="flex h-[100dvh] w-full items-center justify-center bg-[#09090B] text-xs text-[#9CA3AF]">
         Verificando acceso a {BRAND_CONFIG.appName}...
       </div>
     );
@@ -398,16 +398,16 @@ export function App() {
           : Info;
 
   return (
-    <div className="relative flex h-[100dvh] w-full items-center justify-center overflow-hidden bg-[#0D0D0F] sm:p-4">
-      {/* Marco Mobile-First industrial de lujo */}
-      <div className="relative flex h-full w-full flex-col overflow-hidden bg-[#0D0D0F] sm:h-[min(92dvh,880px)] sm:max-w-[430px] sm:rounded-[34px] sm:border sm:border-white/[0.09] sm:shadow-[0_28px_70px_-15px_rgba(0,0,0,0.85)]">
-        {/* Luz ambiental difusa superior muy sutil para profundidad */}
+    <div className="relative flex h-[100dvh] w-full items-center justify-center overflow-hidden bg-[#09090B] sm:p-4">
+      {/* Marco Mobile-First minimalista estilo Nothing OS / Linear */}
+      <div className="relative flex h-full w-full flex-col overflow-hidden bg-[#09090B] sm:h-[min(92dvh,880px)] sm:max-w-[430px] sm:rounded-[34px] sm:border sm:border-[#27272A] sm:shadow-[0_28px_70px_-15px_rgba(0,0,0,0.85)]">
+        {/* Luz ambiental neutra superior muy sutil */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 z-0 h-56"
+          className="pointer-events-none absolute inset-x-0 top-0 z-0 h-48"
           style={{
             background:
-              'radial-gradient(ellipse 85% 65% at 50% -15%, rgba(255, 255, 255, 0.055), rgba(255, 46, 67, 0.03) 48%, transparent 78%)',
+              'radial-gradient(ellipse 80% 60% at 50% -20%, rgba(255, 255, 255, 0.045), transparent 76%)',
           }}
         />
 
@@ -426,11 +426,11 @@ export function App() {
         {/* Toast flotante */}
         {toast && (
           <div className="pointer-events-none absolute inset-x-4 top-20 z-40 flex justify-center">
-            <div className="pointer-events-auto flex items-center gap-2.5 rounded-2xl border border-[#242428] bg-[#161618] px-4 py-2.5 text-xs font-normal text-[#F5F5F7]">
+            <div className="pointer-events-auto flex items-center gap-2.5 rounded-2xl border border-[#27272A] bg-[#121215] px-4 py-2.5 text-xs font-normal text-[#F5F5F7]">
               <ToastIcon
                 aria-hidden="true"
                 className={`h-4 w-4 shrink-0 stroke-[1.7] ${
-                  toast.tone === 'error' ? 'text-[#F5F5F7]' : 'text-[#8E8E93]'
+                  toast.tone === 'error' ? 'text-[#FF4545]' : 'text-[#A1A1AA]'
                 }`}
               />
               <span>{toast.message}</span>
@@ -441,7 +441,7 @@ export function App() {
                     toast.action?.onClick();
                     dismissToast();
                   }}
-                  className="ml-1 rounded-full border border-[#242428] bg-[#1E1E22] px-2.5 py-1 text-[11px] font-medium text-[#F5F5F7] transition hover:border-[#2E2E34] hover:bg-[#252529]"
+                  className="ml-1 rounded-full bg-[#FFFFFF] px-2.5 py-1 text-[11px] font-semibold text-[#09090B] transition hover:bg-[#E4E4E7]"
                 >
                   {toast.action.label}
                 </button>

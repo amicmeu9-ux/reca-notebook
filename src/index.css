@@ -5,15 +5,15 @@
     --font-display: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
     --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
-    --nb-canvas: #0D0D0F;
-    --nb-surface: #161618;
-    --nb-surface-hover: #1C1C1F;
-    --nb-surface-raised: #202024;
-    --nb-border: #242428;
-    --nb-border-hover: #2E2E34;
+    --nb-canvas: #09090B;
+    --nb-surface: #121215;
+    --nb-surface-hover: #18181B;
+    --nb-surface-raised: #1C1C21;
+    --nb-border: #27272A;
+    --nb-border-hover: #3F3F46;
     --nb-ink: #F5F5F7;
-    --nb-muted: #8E8E93;
-    --nb-accent: #FF2E43;
+    --nb-muted: #9CA3AF;
+    --nb-accent: #FF4545;
     --nb-accent-fg: #FFFFFF;
     color-scheme: dark;
   }
@@ -29,11 +29,11 @@
     color: var(--nb-ink);
     -webkit-tap-highlight-color: transparent;
     scrollbar-width: thin;
-    scrollbar-color: #242428 transparent;
+    scrollbar-color: #27272A transparent;
   }
 
   ::selection {
-    background-color: rgba(255, 46, 67, 0.28);
+    background-color: rgba(255, 255, 255, 0.18);
     color: var(--nb-ink);
   }
 

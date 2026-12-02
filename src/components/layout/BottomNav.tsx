@@ -40,7 +40,7 @@ export function BottomNav({
       aria-label="Navegación principal"
       className="pointer-events-none absolute inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30"
     >
-      <div className="pointer-events-auto relative rounded-[28px] border border-white/[0.11] border-t-white/[0.2] bg-[#161618]/74 px-1.5 pb-2 pt-2 backdrop-blur-2xl shadow-[0_18px_40px_-10px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)]">
+      <div className="pointer-events-auto relative rounded-[28px] border border-[#27272A] bg-[#121215]/88 px-1.5 pb-2 pt-2 backdrop-blur-2xl shadow-[0_18px_40px_-10px_rgba(0,0,0,0.85)]">
         {/* Indicador luminoso flotante con adaptación suave de contorno */}
         <div
           aria-hidden="true"
@@ -59,9 +59,15 @@ export function BottomNav({
                 borderRadius: `${pillRadius}px`,
                 opacity: pillOpacity,
               }}
-              className="absolute border border-white/[0.08] bg-white/[0.06] transition-[left,right,top,border-radius,opacity] duration-150 ease-out motion-reduce:transition-none"
+              className="absolute border border-[#27272A] bg-white/[0.06] transition-[left,right,top,border-radius,opacity] duration-150 ease-out motion-reduce:transition-none"
             />
-            <span className="relative h-[2.5px] w-5 rounded-full bg-[var(--nb-accent)] shadow-[0_-1px_6px_rgba(255,46,67,0.5)]" />
+            <span
+              className={`relative h-[2.5px] w-5 rounded-full transition-colors ${
+                centerProximity > 0.5
+                  ? 'bg-[#FF4545] shadow-[0_-1px_6px_rgba(255,69,69,0.55)]'
+                  : 'bg-[#FFFFFF]'
+              }`}
+            />
           </div>
         </div>
 
@@ -77,16 +83,16 @@ export function BottomNav({
                     onClick={() => onSelectTab(idx)}
                     aria-label="Ir a grabar nota o vaciado mental"
                     aria-current={isActive ? 'page' : undefined}
-                    className="relative -mt-7 flex h-13 w-13 items-center justify-center rounded-full bg-gradient-to-b from-[#FF4659] to-[var(--nb-accent)] text-[var(--nb-accent-fg)] ring-[3px] ring-[#0D0D0F]/85 shadow-[0_10px_24px_-6px_rgba(255,46,67,0.52),inset_0_1px_0_rgba(255,255,255,0.28)] transition-transform duration-150 ease-out hover:brightness-105 active:scale-[0.94]"
+                    className="relative -mt-7 flex h-13 w-13 items-center justify-center rounded-full bg-[#FF4545] text-[#FFFFFF] ring-[3px] ring-[#09090B] shadow-[0_10px_24px_-6px_rgba(255,69,69,0.55)] transition-transform duration-150 ease-out hover:brightness-105 active:scale-[0.94]"
                   >
                     {(isRecording || handsFreeArmed) && (
-                      <span className="animate-nb-ring absolute inset-0 rounded-full border-2 border-[var(--nb-accent)] opacity-75" />
+                      <span className="animate-nb-ring absolute inset-0 rounded-full border-2 border-[#FF4545] opacity-75" />
                     )}
                     <Mic className="h-5 w-5 stroke-[1.9]" aria-hidden="true" />
                   </button>
                   <span
                     className={`mt-1 text-[11px] font-medium tracking-tight transition-colors ${
-                      isActive ? 'text-[#F5F5F7]' : 'text-[#8E8E93]'
+                      isActive ? 'text-[#FFFFFF]' : 'text-[#A1A1AA]'
                     }`}
                   >
                     {item.label}

@@ -53,14 +53,12 @@ export function AccessGateScreen({ access, inviteCode, onUnlocked }: AccessGateS
   const [granted, setGranted] = useState(false);
   const [feedbackError, setFeedbackError] = useState<string | null>(null);
 
-  // Estado del escáner de cámara en vivo
   const [cameraStatus, setCameraStatus] = useState<'starting' | 'scanning' | 'denied' | 'unsupported'>('starting');
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const rafRef = useRef<number | null>(null);
 
-  // Acceso discreto de creador (footer)
   const [showAdminPin, setShowAdminPin] = useState(false);
   const [pin, setPin] = useState('');
   const [pinLoading, setPinLoading] = useState(false);
@@ -224,75 +222,62 @@ export function AccessGateScreen({ access, inviteCode, onUnlocked }: AccessGateS
   const isRevoked = access.status === 'revoked';
 
   return (
-    <div className="relative flex min-h-[100dvh] w-full flex-col justify-between overflow-x-hidden bg-[#0B0C10] px-4 py-6 text-[#F5F5F7]">
-      {/* Luz superior muy sutil */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 top-0 h-72"
-        style={{
-          background:
-            'radial-gradient(ellipse 70% 50% at 50% -15%, rgba(244, 63, 94, 0.14), transparent 72%)',
-        }}
-      />
-
-      {/* Bloque principal centrado, cómodo para el pulgar */}
+    <div className="relative flex min-h-[100dvh] w-full flex-col justify-between overflow-x-hidden bg-[#09090B] px-4 py-6 text-[#F5F5F7]">
       <main className="relative z-10 mx-auto my-auto flex w-full max-w-[400px] flex-col gap-5">
-        {/* Cabecera limpia y legible */}
+        {/* Cabecera minimalista */}
         <div className="text-center">
-          <div className="mx-auto mb-3 inline-flex items-center gap-2 rounded-full border border-[#1E212B] bg-[#14161D] px-3 py-1 text-[11px] font-semibold tracking-wide text-[#D1D5DB]">
-            <span className="h-2 w-2 rounded-full bg-[#F43F5E]" />
+          <div className="mx-auto mb-3 inline-flex items-center gap-2 rounded-full border border-[#27272A] bg-[#121215] px-3 py-1 text-[11px] font-medium tracking-wide text-[#D4D4D8]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#FFFFFF]" />
             Salesians · 1r Comerç
           </div>
-          <h1 className="font-display text-3xl font-bold tracking-tight text-white">Reca</h1>
+          <h1 className="font-display text-3xl font-bold tracking-tight text-[#FFFFFF]">Reca</h1>
           <p className="mt-1 text-sm text-[#9CA3AF]">
             Prueba gratuita de 7 días para clase
           </p>
         </div>
 
-        {/* Tarjeta principal en capas (#14161D + borde #1E212B) */}
-        <section className="rounded-[24px] border border-[#1E212B] bg-[#14161D] p-5 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)]">
-          {/* ESTADO CONCEDIDO */}
+        {/* Tarjeta principal (#121215 + borde 1px solid #27272A) */}
+        <section className="rounded-[24px] border border-[#27272A] bg-[#121215] p-5">
           {granted ? (
             <div className="flex flex-col items-center py-6 text-center">
-              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-400">
-                <CheckCircle2 className="h-8 w-8" />
+              <div className="flex h-14 w-14 items-center justify-center rounded-full border border-[#27272A] bg-[#09090B] text-[#FFFFFF]">
+                <CheckCircle2 className="h-7 w-7" />
               </div>
-              <h2 className="mt-3 text-lg font-bold text-white">¡Acceso concedido!</h2>
+              <h2 className="mt-3 text-lg font-bold text-[#FFFFFF]">Acceso concedido</h2>
               <p className="mt-1 text-sm text-[#9CA3AF]">Abriendo tu prueba de 7 días...</p>
             </div>
           ) : view === 'scanner' ? (
-            /* VISTA ESCÁNER DE CÁMARA EN VIVO */
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Camera className="h-4 w-4 text-[#FB7185]" />
-                  <h2 className="text-sm font-bold text-white">Escanea el QR de la pantalla</h2>
+                  <Camera className="h-4 w-4 text-[#D4D4D8]" />
+                  <h2 className="text-sm font-semibold text-[#FFFFFF]">Escanea el QR de la pantalla</h2>
                 </div>
                 <button
                   type="button"
                   onClick={() => setView('landing')}
                   aria-label="Cerrar cámara"
-                  className="flex h-9 w-9 items-center justify-center rounded-full border border-[#1E212B] bg-[#0B0C10] text-[#9CA3AF] hover:text-white"
+                  className="flex h-9 w-9 items-center justify-center rounded-full border border-[#27272A] bg-[#09090B] text-[#9CA3AF] hover:text-[#FFFFFF]"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
               {cameraStatus === 'denied' || cameraStatus === 'unsupported' ? (
-                <div className="rounded-2xl border border-[#F43F5E]/35 bg-[#F43F5E]/10 p-4 text-center space-y-3">
-                  <AlertCircle className="mx-auto h-7 w-7 text-[#FB7185]" />
-                  <p className="text-sm font-semibold text-white">
+                <div className="space-y-3 rounded-2xl border border-[#FF4545]/40 bg-[#FF4545]/10 p-4 text-center">
+                  <AlertCircle className="mx-auto h-7 w-7 text-[#FF4545]" />
+                  <p className="text-sm font-semibold text-[#FFFFFF]">
                     {cameraStatus === 'denied'
                       ? 'Permiso de cámara denegado'
                       : 'Cámara no disponible aquí'}
                   </p>
-                  <p className="text-xs text-[#D1D5DB]">
-                    Usa el código de 6 dígitos que aparece debajo del QR.
+                  <p className="text-xs text-[#D4D4D8]">
+                    Usa el código de 6 dígitos que sale debajo del QR.
                   </p>
                   <button
                     type="button"
                     onClick={() => setView('manual')}
-                    className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-[#F43F5E] px-4 text-sm font-bold text-white transition hover:bg-[#FB7185] active:scale-[0.98]"
+                    className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-[#FFFFFF] px-4 text-sm font-semibold text-[#09090B] transition hover:bg-[#E4E4E7] active:scale-[0.98]"
                   >
                     <Keyboard className="h-4 w-4" />
                     Introducir código manual
@@ -300,7 +285,7 @@ export function AccessGateScreen({ access, inviteCode, onUnlocked }: AccessGateS
                 </div>
               ) : (
                 <>
-                  <div className="relative aspect-square w-full overflow-hidden rounded-2xl border border-[#1E212B] bg-[#0B0C10]">
+                  <div className="relative aspect-square w-full overflow-hidden rounded-2xl border border-[#27272A] bg-[#09090B]">
                     <video
                       ref={videoRef}
                       muted
@@ -309,14 +294,13 @@ export function AccessGateScreen({ access, inviteCode, onUnlocked }: AccessGateS
                     />
                     <canvas ref={canvasRef} className="hidden" />
 
-                    {/* Marco guía de escaneo */}
                     <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                      <div className="h-52 w-52 rounded-2xl border-2 border-[#F43F5E] shadow-[0_0_0_9999px_rgba(11,12,16,0.45)]" />
+                      <div className="h-52 w-52 rounded-2xl border-2 border-[#FFFFFF] shadow-[0_0_0_9999px_rgba(9,9,11,0.5)]" />
                     </div>
 
                     {cameraStatus === 'starting' && (
-                      <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#0B0C10]/85 text-xs text-[#D1D5DB]">
-                        <Loader2 className="h-6 w-6 animate-spin text-[#F43F5E]" />
+                      <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#09090B]/85 text-xs text-[#D4D4D8]">
+                        <Loader2 className="h-6 w-6 animate-spin text-[#FFFFFF]" />
                         <span>Abriendo cámara...</span>
                       </div>
                     )}
@@ -325,7 +309,7 @@ export function AccessGateScreen({ access, inviteCode, onUnlocked }: AccessGateS
                   <button
                     type="button"
                     onClick={() => setView('manual')}
-                    className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl border border-[#1E212B] bg-[#0B0C10] px-4 text-sm font-semibold text-[#D1D5DB] transition hover:border-[#2E3342] hover:text-white active:scale-[0.98]"
+                    className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl border border-[#27272A] bg-[#09090B] px-4 text-sm font-semibold text-[#D4D4D8] transition hover:border-[#3F3F46] hover:text-[#FFFFFF] active:scale-[0.98]"
                   >
                     <Keyboard className="h-4 w-4" />
                     Prefiero escribir el código manual
@@ -334,12 +318,11 @@ export function AccessGateScreen({ access, inviteCode, onUnlocked }: AccessGateS
               )}
             </div>
           ) : view === 'manual' ? (
-            /* VISTA CÓDIGO MANUAL (6 DÍGITOS O ENLACE) */
             <form onSubmit={handleManualSubmit} className="space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Keyboard className="h-4 w-4 text-[#FB7185]" />
-                  <h2 className="text-base font-bold text-white">Código de clase</h2>
+                  <Keyboard className="h-4 w-4 text-[#D4D4D8]" />
+                  <h2 className="text-base font-semibold text-[#FFFFFF]">Código de clase</h2>
                 </div>
                 <button
                   type="button"
@@ -348,7 +331,7 @@ export function AccessGateScreen({ access, inviteCode, onUnlocked }: AccessGateS
                     setView('landing');
                   }}
                   aria-label="Volver"
-                  className="flex h-9 w-9 items-center justify-center rounded-full border border-[#1E212B] bg-[#0B0C10] text-[#9CA3AF] hover:text-white"
+                  className="flex h-9 w-9 items-center justify-center rounded-full border border-[#27272A] bg-[#09090B] text-[#9CA3AF] hover:text-[#FFFFFF]"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -367,7 +350,7 @@ export function AccessGateScreen({ access, inviteCode, onUnlocked }: AccessGateS
                     placeholder="Ej: 482 915"
                     autoFocus
                     required
-                    className="min-h-[50px] w-full rounded-2xl border border-[#1E212B] bg-[#0B0C10] px-4 font-mono text-base tracking-widest text-white placeholder:font-sans placeholder:tracking-normal placeholder:text-[#6B7280] focus:border-[#F43F5E] focus:outline-none"
+                    className="min-h-[50px] w-full rounded-2xl border border-[#27272A] bg-[#09090B] px-4 font-mono text-base tracking-widest text-[#FFFFFF] placeholder:font-sans placeholder:tracking-normal placeholder:text-[#71717A] focus:border-[#FFFFFF] focus:outline-none"
                   />
                 </div>
 
@@ -383,14 +366,14 @@ export function AccessGateScreen({ access, inviteCode, onUnlocked }: AccessGateS
                     placeholder="Ej: Marc, Lucía..."
                     maxLength={32}
                     required
-                    className="min-h-[48px] w-full rounded-2xl border border-[#1E212B] bg-[#0B0C10] px-4 text-sm text-white placeholder:text-[#6B7280] focus:border-[#F43F5E] focus:outline-none"
+                    className="min-h-[48px] w-full rounded-2xl border border-[#27272A] bg-[#09090B] px-4 text-sm text-[#FFFFFF] placeholder:text-[#71717A] focus:border-[#FFFFFF] focus:outline-none"
                   />
                 </div>
               </div>
 
               {feedbackError && (
-                <div className="flex items-start gap-2.5 rounded-2xl border border-[#F43F5E]/40 bg-[#F43F5E]/10 p-3 text-xs text-red-100">
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#FB7185]" />
+                <div className="flex items-start gap-2.5 rounded-2xl border border-[#FF4545]/40 bg-[#FF4545]/10 p-3 text-xs text-[#FFFFFF]">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#FF4545]" />
                   <span>{feedbackError}</span>
                 </div>
               )}
@@ -398,7 +381,7 @@ export function AccessGateScreen({ access, inviteCode, onUnlocked }: AccessGateS
               <button
                 type="submit"
                 disabled={submitting}
-                className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-[#F43F5E] px-4 text-sm font-bold text-white shadow-[0_10px_24px_-8px_rgba(244,63,94,0.65)] transition hover:bg-[#FB7185] active:scale-[0.98] disabled:opacity-60"
+                className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-[#FFFFFF] px-4 text-sm font-semibold text-[#09090B] transition hover:bg-[#E4E4E7] active:scale-[0.98] disabled:opacity-60"
               >
                 {submitting ? (
                   <>
@@ -414,14 +397,13 @@ export function AccessGateScreen({ access, inviteCode, onUnlocked }: AccessGateS
               </button>
             </form>
           ) : view === 'confirm' && activeCode ? (
-            /* VISTA CONFIRMACIÓN TRAS ESCANEAR QR O ABRIR ENLACE */
             <form onSubmit={handleConfirmSubmit} className="space-y-4">
               <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[#1E212B] bg-[#0B0C10] text-[#FB7185]">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[#27272A] bg-[#09090B] text-[#FFFFFF]">
                   <QrCode className="h-5 w-5" />
                 </div>
                 <div>
-                  <h2 className="text-base font-bold text-white">QR detectado</h2>
+                  <h2 className="text-base font-semibold text-[#FFFFFF]">QR detectado</h2>
                   <p className="text-xs text-[#9CA3AF]">Activa tus 7 días en este móvil</p>
                 </div>
               </div>
@@ -439,14 +421,14 @@ export function AccessGateScreen({ access, inviteCode, onUnlocked }: AccessGateS
                   maxLength={32}
                   autoFocus
                   required
-                  className="min-h-[50px] w-full rounded-2xl border border-[#1E212B] bg-[#0B0C10] px-4 text-sm text-white placeholder:text-[#6B7280] focus:border-[#F43F5E] focus:outline-none"
+                  className="min-h-[50px] w-full rounded-2xl border border-[#27272A] bg-[#09090B] px-4 text-sm text-[#FFFFFF] placeholder:text-[#71717A] focus:border-[#FFFFFF] focus:outline-none"
                 />
               </div>
 
               {feedbackError && (
-                <div className="space-y-2.5 rounded-2xl border border-[#F43F5E]/40 bg-[#F43F5E]/10 p-3.5 text-xs text-red-100">
+                <div className="space-y-2.5 rounded-2xl border border-[#FF4545]/40 bg-[#FF4545]/10 p-3.5 text-xs text-[#FFFFFF]">
                   <div className="flex items-start gap-2">
-                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#FB7185]" />
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#FF4545]" />
                     <span>{feedbackError}</span>
                   </div>
                   <button
@@ -455,7 +437,7 @@ export function AccessGateScreen({ access, inviteCode, onUnlocked }: AccessGateS
                       setFeedbackError(null);
                       setView('scanner');
                     }}
-                    className="flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#F43F5E]/40 bg-[#0B0C10]/60 text-xs font-semibold text-white hover:bg-[#0B0C10]"
+                    className="flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#27272A] bg-[#09090B] text-xs font-semibold text-[#FFFFFF] hover:border-[#3F3F46]"
                   >
                     <Camera className="h-3.5 w-3.5" />
                     Volver a escanear QR en directo
@@ -466,7 +448,7 @@ export function AccessGateScreen({ access, inviteCode, onUnlocked }: AccessGateS
               <button
                 type="submit"
                 disabled={submitting}
-                className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-[#F43F5E] px-4 text-sm font-bold text-white shadow-[0_10px_24px_-8px_rgba(244,63,94,0.65)] transition hover:bg-[#FB7185] active:scale-[0.98] disabled:opacity-60"
+                className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-[#FFFFFF] px-4 text-sm font-semibold text-[#09090B] transition hover:bg-[#E4E4E7] active:scale-[0.98] disabled:opacity-60"
               >
                 {submitting ? (
                   <>
@@ -488,16 +470,21 @@ export function AccessGateScreen({ access, inviteCode, onUnlocked }: AccessGateS
                   setFeedbackError(null);
                   setView('landing');
                 }}
-                className="flex min-h-[44px] w-full items-center justify-center text-xs font-medium text-[#9CA3AF] hover:text-white"
+                className="flex min-h-[44px] w-full items-center justify-center text-xs font-medium text-[#9CA3AF] hover:text-[#FFFFFF]"
               >
                 Usar otro método
               </button>
             </form>
           ) : (
-            /* VISTA DE ENTRADA PRINCIPAL CON CTA CLARO + ALTERNATIVA MANUAL */
             <div className="space-y-5">
               <div className="flex flex-col items-center text-center">
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#1E212B] bg-[#0B0C10] text-[#FB7185]">
+                <div
+                  className={`flex h-14 w-14 items-center justify-center rounded-2xl border bg-[#09090B] ${
+                    isExpired || isRevoked
+                      ? 'border-[#FF4545]/40 text-[#FF4545]'
+                      : 'border-[#27272A] text-[#FFFFFF]'
+                  }`}
+                >
                   {isExpired ? (
                     <Clock className="h-7 w-7" />
                   ) : isRevoked ? (
@@ -507,7 +494,7 @@ export function AccessGateScreen({ access, inviteCode, onUnlocked }: AccessGateS
                   )}
                 </div>
 
-                <h2 className="mt-3.5 text-lg font-bold text-white">
+                <h2 className="mt-3.5 text-lg font-bold text-[#FFFFFF]">
                   {isExpired
                     ? 'Tu prueba de 7 días terminó'
                     : isRevoked
@@ -524,7 +511,6 @@ export function AccessGateScreen({ access, inviteCode, onUnlocked }: AccessGateS
                 </p>
               </div>
 
-              {/* Botones táctiles >= 48px al alcance del pulgar */}
               {!isExpired && !isRevoked && (
                 <div className="space-y-2.5">
                   <button
@@ -533,7 +519,7 @@ export function AccessGateScreen({ access, inviteCode, onUnlocked }: AccessGateS
                       setFeedbackError(null);
                       setView('scanner');
                     }}
-                    className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-[#F43F5E] px-4 text-sm font-bold text-white shadow-[0_10px_24px_-8px_rgba(244,63,94,0.65)] transition hover:bg-[#FB7185] active:scale-[0.98]"
+                    className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-[#FFFFFF] px-4 text-sm font-semibold text-[#09090B] transition hover:bg-[#E4E4E7] active:scale-[0.98]"
                   >
                     <Camera className="h-4 w-4" />
                     Abrir cámara para escanear
@@ -545,7 +531,7 @@ export function AccessGateScreen({ access, inviteCode, onUnlocked }: AccessGateS
                       setFeedbackError(null);
                       setView('manual');
                     }}
-                    className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl border border-[#1E212B] bg-[#0B0C10] px-4 text-sm font-semibold text-[#D1D5DB] transition hover:border-[#2E3342] hover:text-white active:scale-[0.98]"
+                    className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl border border-[#27272A] bg-[#09090B] px-4 text-sm font-semibold text-[#D4D4D8] transition hover:border-[#3F3F46] hover:text-[#FFFFFF] active:scale-[0.98]"
                   >
                     <Keyboard className="h-4 w-4" />
                     Introducir código manual
@@ -553,14 +539,13 @@ export function AccessGateScreen({ access, inviteCode, onUnlocked }: AccessGateS
                 </div>
               )}
 
-              {/* Badges cortos y legibles (máximo 6-8 palabras) */}
               <div className="grid grid-cols-2 gap-2 pt-1">
-                <div className="flex items-center gap-2 rounded-xl border border-[#1E212B] bg-[#0B0C10] px-3 py-2.5 text-xs text-[#D1D5DB]">
-                  <ShieldCheck className="h-4 w-4 shrink-0 text-[#FB7185]" />
+                <div className="flex items-center gap-2 rounded-xl border border-[#27272A] bg-[#09090B] px-3 py-2.5 text-xs text-[#D4D4D8]">
+                  <ShieldCheck className="h-4 w-4 shrink-0 text-[#A1A1AA]" />
                   <span>QR en directo</span>
                 </div>
-                <div className="flex items-center gap-2 rounded-xl border border-[#1E212B] bg-[#0B0C10] px-3 py-2.5 text-xs text-[#D1D5DB]">
-                  <Clock className="h-4 w-4 shrink-0 text-[#FB7185]" />
+                <div className="flex items-center gap-2 rounded-xl border border-[#27272A] bg-[#09090B] px-3 py-2.5 text-xs text-[#D4D4D8]">
+                  <Clock className="h-4 w-4 shrink-0 text-[#A1A1AA]" />
                   <span>7 días por móvil</span>
                 </div>
               </div>
@@ -569,13 +554,13 @@ export function AccessGateScreen({ access, inviteCode, onUnlocked }: AccessGateS
         </section>
       </main>
 
-      {/* Footer discreto: separación total del rol de creador */}
+      {/* Footer discreto de creador */}
       <footer className="relative z-10 mx-auto mt-6 w-full max-w-[400px] text-center">
         {!showAdminPin ? (
           <button
             type="button"
             onClick={() => setShowAdminPin(true)}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 text-xs font-medium text-[#9CA3AF] transition hover:bg-[#14161D] hover:text-white"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 text-xs font-medium text-[#9CA3AF] transition hover:bg-[#121215] hover:text-[#FFFFFF]"
           >
             <KeyRound className="h-3.5 w-3.5" />
             Proyector QR (solo creador)
@@ -583,17 +568,17 @@ export function AccessGateScreen({ access, inviteCode, onUnlocked }: AccessGateS
         ) : (
           <form
             onSubmit={handleAdminSubmit}
-            className="rounded-2xl border border-[#1E212B] bg-[#14161D] p-4 text-left space-y-3"
+            className="space-y-3 rounded-2xl border border-[#27272A] bg-[#121215] p-4 text-left"
           >
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-white">Acceso de creador</span>
+              <span className="text-xs font-semibold text-[#FFFFFF]">Acceso de creador</span>
               <button
                 type="button"
                 onClick={() => {
                   setShowAdminPin(false);
                   setPinError(null);
                 }}
-                className="text-xs text-[#9CA3AF] hover:text-white"
+                className="text-xs text-[#9CA3AF] hover:text-[#FFFFFF]"
               >
                 Cancelar
               </button>
@@ -606,17 +591,17 @@ export function AccessGateScreen({ access, inviteCode, onUnlocked }: AccessGateS
                 onChange={(e) => setPin(e.target.value)}
                 placeholder="PIN"
                 autoFocus
-                className="min-h-[48px] flex-1 rounded-xl border border-[#1E212B] bg-[#0B0C10] px-3.5 text-sm text-white placeholder:text-[#6B7280] focus:border-[#F43F5E] focus:outline-none"
+                className="min-h-[48px] flex-1 rounded-xl border border-[#27272A] bg-[#09090B] px-3.5 text-sm text-[#FFFFFF] placeholder:text-[#71717A] focus:border-[#FFFFFF] focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={pinLoading}
-                className="min-h-[48px] rounded-xl bg-[#F43F5E] px-5 text-sm font-bold text-white transition hover:bg-[#FB7185] disabled:opacity-60"
+                className="min-h-[48px] rounded-xl bg-[#FFFFFF] px-5 text-sm font-semibold text-[#09090B] transition hover:bg-[#E4E4E7] disabled:opacity-60"
               >
                 {pinLoading ? '...' : 'Entrar'}
               </button>
             </div>
-            {pinError && <p className="text-xs text-[#FB7185]">{pinError}</p>}
+            {pinError && <p className="text-xs text-[#FF4545]">{pinError}</p>}
           </form>
         )}
       </footer>

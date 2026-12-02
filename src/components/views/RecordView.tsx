@@ -233,8 +233,8 @@ export function RecordView({
   });
 
   return (
-    <div className="flex min-h-full flex-col space-y-6 px-5 pb-28 pt-4">
-      {/* Selector de modo: Nota rápida (0 ⚡) vs Vaciado mental (20 ⚡) */}
+    <div className="flex min-h-full flex-col space-y-6 px-5 pb-32 pt-4">
+      {/* Selector de modo: Nota rápida vs Vaciado mental */}
       <div className="nb-card grid grid-cols-2 gap-1.5 rounded-2xl p-1.5">
         <button
           type="button"
