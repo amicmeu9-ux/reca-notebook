@@ -1,13 +1,19 @@
-import { AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { Check, CheckCircle2, Plus } from 'lucide-react';
+import { useState } from 'react';
+import { getTodayUniqueModules, type ModuleId } from '../../config/classroomData';
 import type { NotebookTask, TaskProgressStatus } from '../../types/notebook';
 import { getTodayISO } from '../../utils/dateUtils';
-import { isTomorrowFirstThing } from '../../utils/taskPriority';
+import { getTomorrowUrgencyInfo } from '../../utils/taskPriority';
 import { LiveSchedulePanel } from '../classroom/LiveSchedulePanel';
 import { AntiAgendaTaskCard } from '../tasks/AntiAgendaTaskCard';
+
+const EXIT_CHECK_DISMISS_KEY = 'reca_exit_check_done_date';
 
 interface TodayViewProps {
   tasks: NotebookTask[];
   onSetProgress: (taskId: string, status: TaskProgressStatus) => void;
+  onChangeModule: (taskId: string, moduleId: ModuleId) => void;
+  onQuickHalfFinished: (moduleId: ModuleId) => void;
   onQuickRename: (taskId: string, title: string) => void;
   onDeleteTask: (taskId: string) => void;
   showSchedule?: boolean;
@@ -18,6 +24,8 @@ interface TodayViewProps {
 export function TodayView({
   tasks,
   onSetProgress,
+  onChangeModule,
+  onQuickHalfFinished,
   onQuickRename,
   onDeleteTask,
   showSchedule = true,
@@ -25,16 +33,38 @@ export function TodayView({
   onOpenProjector,
 }: TodayViewProps) {
   const todayISO = getTodayISO();
+  const [exitCheckDone, setExitCheckDone] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(EXIT_CHECK_DISMISS_KEY) === todayISO;
+    } catch {
+      return false;
+    }
+  });
 
-  const tomorrowCritical = tasks.filter((t) => isTomorrowFirstThing(t, todayISO));
-  const tomorrowIds = new Set(tomorrowCritical.map((t) => t.id));
+  // Tarjetas de mañana prioritarias (solo primera hora o exámenes mañana, renderizadas directamente sin doble caja)
+  const tomorrowPriority = tasks.filter((t) => {
+    const info = getTomorrowUrgencyInfo(t, todayISO);
+    return Boolean(info?.isCoralCritical) && t.progressStatus !== 'skip_today';
+  });
+  const tomorrowIds = new Set(tomorrowPriority.map((t) => t.id));
 
+  // Foco inmediato de hoy (excluye "Paso hoy" porque ya se movió a mañana)
   const focusTasks = tasks.filter((t) => {
     if (t.completed || t.progressStatus === 'done' || t.progressStatus === 'skip_today') return false;
     if (tomorrowIds.has(t.id)) return false;
-    if (t.progressStatus === 'half') return true;
     return !t.dueDate || t.dueDate <= todayISO;
   });
+
+  const todayModules = getTodayUniqueModules();
+
+  const handleAllUpToDate = () => {
+    setExitCheckDone(true);
+    try {
+      localStorage.setItem(EXIT_CHECK_DISMISS_KEY, todayISO);
+    } catch {
+      // ignore
+    }
+  };
 
   const formattedToday = new Date().toLocaleDateString('es-ES', {
     weekday: 'long',
@@ -54,54 +84,81 @@ export function TodayView({
           </h1>
         </div>
         <span className="rounded-full border border-[#27272A] bg-[#121215] px-2.5 py-1 font-mono text-xs text-[#A1A1AA]">
-          {focusTasks.length + tomorrowCritical.length} activas
+          {focusTasks.length + tomorrowPriority.length} activas
         </span>
       </div>
 
-      {/* Aviso crítico exclusivo (#FF4545): Mañana a primera hora */}
-      {tomorrowCritical.length > 0 && (
-        <section className="space-y-2.5 rounded-2xl border border-[#FF4545]/45 bg-[#FF4545]/8 p-4">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#FF4545]">
-            <AlertTriangle className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-            <span>Mañana a primera hora</span>
+      {/* Tarjetas de prioridad de mañana + foco de hoy (sin caja roja envolvente duplicada) */}
+      <section className="space-y-2.5">
+        {tomorrowPriority.map((task) => (
+          <AntiAgendaTaskCard
+            key={task.id}
+            task={task}
+            onSetProgress={onSetProgress}
+            onChangeModule={onChangeModule}
+            onQuickRename={onQuickRename}
+            onDelete={onDeleteTask}
+          />
+        ))}
+
+        {focusTasks.map((task) => (
+          <AntiAgendaTaskCard
+            key={task.id}
+            task={task}
+            onSetProgress={onSetProgress}
+            onChangeModule={onChangeModule}
+            onQuickRename={onQuickRename}
+            onDelete={onDeleteTask}
+          />
+        ))}
+
+        {tomorrowPriority.length === 0 && focusTasks.length === 0 && (
+          <div className="flex items-center gap-3 rounded-2xl border border-[#27272A] bg-[#121215] p-4 text-xs text-[#A1A1AA]">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#FAFAFA]" strokeWidth={1.75} aria-hidden="true" />
+            <span>Sin pendientes inmediatos para hoy.</span>
           </div>
-          <div className="space-y-2">
-            {tomorrowCritical.map((task) => (
-              <AntiAgendaTaskCard
-                key={task.id}
-                task={task}
-                onSetProgress={onSetProgress}
-                onQuickRename={onQuickRename}
-                onDelete={onDeleteTask}
-              />
+        )}
+      </section>
+
+      {/* Check rápido de salida de clase: 1 clic por asignatura cursada hoy */}
+      {!exitCheckDone && todayModules.length > 0 && (
+        <section className="rounded-2xl border border-[#27272A] bg-[#121215] p-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-xs font-semibold text-[#FAFAFA]">
+              ¿Te quedó algo a medias hoy?
+            </h2>
+            <button
+              type="button"
+              onClick={handleAllUpToDate}
+              className="inline-flex h-7 items-center gap-1 rounded-full bg-[#FFFFFF] px-2.5 text-[11px] font-semibold text-[#09090B] transition hover:bg-[#E4E4E7] active:scale-95"
+            >
+              <Check className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
+              <span>Todo al día</span>
+            </button>
+          </div>
+
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
+            {todayModules.map((mod) => (
+              <button
+                key={mod.id}
+                type="button"
+                onClick={() => onQuickHalfFinished(mod.id)}
+                className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-[#27272A] bg-[#09090B] px-3 text-xs font-medium text-[#FAFAFA] transition hover:border-[#3F3F46] active:scale-95"
+              >
+                <span
+                  aria-hidden="true"
+                  className="h-2 w-2 rounded-full"
+                  style={{ backgroundColor: mod.color }}
+                />
+                <span>{mod.label}</span>
+                <Plus className="h-3 w-3 text-[#A1A1AA]" strokeWidth={1.75} aria-hidden="true" />
+              </button>
             ))}
           </div>
         </section>
       )}
 
-      {/* Foco inmediato */}
-      <section className="space-y-2.5">
-        {focusTasks.length === 0 ? (
-          <div className="flex items-center gap-3 rounded-2xl border border-[#27272A] bg-[#121215] p-4 text-xs text-[#A1A1AA]">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#FAFAFA]" strokeWidth={1.75} aria-hidden="true" />
-            <span>Sin pendientes inmediatos para hoy.</span>
-          </div>
-        ) : (
-          <div className="space-y-2.5">
-            {focusTasks.map((task) => (
-              <AntiAgendaTaskCard
-                key={task.id}
-                task={task}
-                onSetProgress={onSetProgress}
-                onQuickRename={onQuickRename}
-                onDelete={onDeleteTask}
-              />
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* Horario del día en vivo (con icono QR discreto para el creador) */}
+      {/* Horario del día en vivo (en móvil dentro de Hoy) */}
       {showSchedule && (
         <LiveSchedulePanel
           tasks={tasks}

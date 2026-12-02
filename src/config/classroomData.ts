@@ -1,6 +1,146 @@
+import { addDaysISO, getTodayISO } from '../utils/dateUtils';
+
+export type ModuleId =
+  | 'compras'
+  | 'atencion'
+  | 'marketing'
+  | 'escaparatismo'
+  | 'sostenibilidad'
+  | 'venta_tecnica'
+  | 'catalan'
+  | 'comercio_electronico'
+  | 'ingles'
+  | 'ipo'
+  | 'optativa'
+  | 'tutoria'
+  | 'almacen'
+  | 'informatica'
+  | 'personal';
+
+export interface CycleModule {
+  id: ModuleId;
+  label: string;
+  color: string;
+  category: 'Estudios' | 'Personal';
+  keywords: string[];
+}
+
+export const CYCLE_MODULES: CycleModule[] = [
+  {
+    id: 'ingles',
+    label: 'Inglés',
+    color: '#0284C7',
+    category: 'Estudios',
+    keywords: ['inglés', 'ingles', 'anglès', 'angles', '0156', 'english'],
+  },
+  {
+    id: 'marketing',
+    label: 'Marketing',
+    color: '#891D59',
+    category: 'Estudios',
+    keywords: ['marketing', 'màrqueting', 'marqueting', '1231'],
+  },
+  {
+    id: 'compras',
+    label: 'Compras',
+    color: '#5B45BA',
+    category: 'Estudios',
+    keywords: ['compras', 'compres', '1229', 'proveedores', 'presupuesto'],
+  },
+  {
+    id: 'almacen',
+    label: 'Almacén',
+    color: '#D91D5C',
+    category: 'Estudios',
+    keywords: ['almacén', 'almacen', 'magatzem', '1228', 'stock', 'inventario'],
+  },
+  {
+    id: 'atencion',
+    label: 'Atención Cliente',
+    color: '#C41C5C',
+    category: 'Estudios',
+    keywords: ['atención', 'atencion', 'atenció', 'cliente', 'client', 'sac'],
+  },
+  {
+    id: 'escaparatismo',
+    label: 'Escaparatismo',
+    color: '#E04F34',
+    category: 'Estudios',
+    keywords: ['escaparatismo', 'dinamització', 'dinamizacion', 'dinamitz', '1223', 'punt de venda', 'punto de venta'],
+  },
+  {
+    id: 'venta_tecnica',
+    label: 'Venta Técnica',
+    color: '#E11D62',
+    category: 'Estudios',
+    keywords: ['venta técnica', 'venta tecnica', 'venda tècnica', 'venda tecnica', 'negociación', 'negociacion'],
+  },
+  {
+    id: 'comercio_electronico',
+    label: 'Comercio Electrónico',
+    color: '#5542BA',
+    category: 'Estudios',
+    keywords: ['comercio electrónico', 'comercio electronico', 'comerç electr', 'ecommerce', 'e-commerce'],
+  },
+  {
+    id: 'catalan',
+    label: 'Catalán',
+    color: '#4432A8',
+    category: 'Estudios',
+    keywords: ['catalán', 'catalan', 'català', 'catala'],
+  },
+  {
+    id: 'ipo',
+    label: 'IPO',
+    color: '#4C3AB8',
+    category: 'Estudios',
+    keywords: ['ipo', 'fol', 'ocupabilitat', 'empleabilidad'],
+  },
+  {
+    id: 'informatica',
+    label: 'Informática',
+    color: '#831843',
+    category: 'Estudios',
+    keywords: ['informática', 'informatica', 'informàtiques', '1234', 'excel', 'ofimática'],
+  },
+  {
+    id: 'sostenibilidad',
+    label: 'Sostenibilidad',
+    color: '#3F35A3',
+    category: 'Estudios',
+    keywords: ['sostenibilidad', 'sostenibilitat'],
+  },
+  {
+    id: 'optativa',
+    label: 'Optativa',
+    color: '#0D9488',
+    category: 'Estudios',
+    keywords: ['optativa'],
+  },
+  {
+    id: 'tutoria',
+    label: 'Tutoría',
+    color: '#0F766E',
+    category: 'Estudios',
+    keywords: ['tutoría', 'tutoria'],
+  },
+  {
+    id: 'personal',
+    label: 'Personal',
+    color: '#71717A',
+    category: 'Personal',
+    keywords: ['médico', 'medico', 'dentista', 'dental', 'gimnasio', 'entrenamiento', 'casa', 'familia'],
+  },
+];
+
+export const MODULE_MAP: Record<ModuleId, CycleModule> = Object.fromEntries(
+  CYCLE_MODULES.map((m) => [m.id, m])
+) as Record<ModuleId, CycleModule>;
+
 export interface SchedulePeriod {
   start: string;
   end: string;
+  moduleId: ModuleId;
   code: string;
   name: string;
   classroom?: string;
@@ -27,242 +167,366 @@ export interface CourseGroup {
 
 export const SALESIANS_1_COMERCIO: CourseGroup = {
   id: 'salesians-1-comercio',
-  name: '1r Comerç i Màrqueting (Activitats Comercials)',
-  shortName: '1r Comerç',
+  name: '1º Actividades Comerciales',
+  shortName: '1º Comercio',
   institute: 'Salesians',
-  cycle: 'Comerç',
+  cycle: 'Comercio',
   year: 1,
   schedule: [
     {
-      dayName: 'Dilluns',
+      dayName: 'Lunes',
       dayShort: 'DL',
       dayIndex: 1,
       periods: [
         {
           start: '08:00',
           end: '09:00',
-          code: '1229-Compres',
-          name: 'Processos de Venda i Compres',
+          moduleId: 'compras',
+          code: 'Compras',
+          name: 'Gestión de Compras',
           color: '#5B45BA',
         },
         {
           start: '09:00',
           end: '10:00',
-          code: 'SAC G2',
-          name: 'Servei d’Atenció al Client (G2)',
+          moduleId: 'atencion',
+          code: 'Atención Cliente',
+          name: 'Servicio de Atención al Cliente',
           color: '#C41C5C',
         },
         {
           start: '10:15',
           end: '11:15',
-          code: 'Mòdul 1231',
-          name: 'Mòdul 1231 - Màrqueting en l’activitat comercial',
+          moduleId: 'marketing',
+          code: 'Marketing',
+          name: 'Marketing Comercial',
           color: '#891D59',
         },
         {
           start: '11:15',
           end: '12:15',
-          code: 'M1223',
-          name: 'M1223 Dinamització del punt de venda',
-          color: '#A0155A',
+          moduleId: 'escaparatismo',
+          code: 'Escaparatismo',
+          name: 'Dinamización del Punto de Venta',
+          color: '#E04F34',
         },
         {
           start: '12:25',
           end: '13:25',
-          code: 'SOSTENIBILITAT',
-          name: 'Sostenibilitat aplicada al sector productiu',
+          moduleId: 'sostenibilidad',
+          code: 'Sostenibilidad',
+          name: 'Sostenibilidad Productiva',
           color: '#3F35A3',
         },
       ],
     },
     {
-      dayName: 'Dimarts',
+      dayName: 'Martes',
       dayShort: 'DT',
       dayIndex: 2,
       periods: [
         {
           start: '08:00',
           end: '09:00',
-          code: 'VENDA TÈCNICA',
-          name: 'Tècniques de Venda i Negociació',
-          color: '#4937B3',
+          moduleId: 'venta_tecnica',
+          code: 'Venta Técnica',
+          name: 'Técnicas de Venta y Negociación',
+          color: '#E11D62',
         },
         {
           start: '09:00',
           end: '10:00',
-          code: 'CAT',
-          name: 'Català Professional i Tècnic',
+          moduleId: 'catalan',
+          code: 'Catalán',
+          name: 'Catalán Profesional',
           color: '#4432A8',
         },
         {
           start: '10:15',
           end: '11:15',
-          code: '1229-Compres',
-          name: 'Processos de Venda i Compres',
-          color: '#EB4D2B',
+          moduleId: 'compras',
+          code: 'Compras',
+          name: 'Gestión de Compras',
+          color: '#5B45BA',
         },
         {
           start: '11:15',
           end: '12:15',
-          code: 'COMERÇ ELECTR.',
-          name: 'Comerç Electrònic',
+          moduleId: 'comercio_electronico',
+          code: 'Comercio Electrónico',
+          name: 'Tienda Online y Digital',
           color: '#5542BA',
         },
         {
           start: '12:25',
           end: '13:25',
-          code: 'Mòdul 0156',
-          name: 'Mòdul 0156 - Anglès Professional',
+          moduleId: 'ingles',
+          code: 'Inglés',
+          name: 'Inglés Profesional',
           color: '#0284C7',
         },
         {
           start: '13:25',
           end: '14:25',
-          code: 'IPO I',
-          name: 'Itinerari Personal per a l’Ocupabilitat I (FOL)',
+          moduleId: 'ipo',
+          code: 'IPO',
+          name: 'Itinerario de Empleabilidad I',
           color: '#4C3AB8',
         },
       ],
     },
     {
-      dayName: 'Dimecres',
+      dayName: 'Miércoles',
       dayShort: 'DM',
       dayIndex: 3,
       periods: [
         {
           start: '08:00',
           end: '09:00',
-          code: 'CAT',
-          name: 'Català Professional i Tècnic',
-          color: '#5542BA',
+          moduleId: 'catalan',
+          code: 'Catalán',
+          name: 'Catalán Profesional',
+          color: '#4432A8',
         },
         {
           start: '09:00',
           end: '10:00',
-          code: 'OPTATIVA G2',
-          name: 'Optativa (Grup 2)',
+          moduleId: 'optativa',
+          code: 'Optativa',
+          name: 'Optativa · Grupo 2',
           color: '#0D9488',
         },
         {
           start: '10:15',
           end: '11:15',
-          code: 'OPTATIVA G2',
-          name: 'Optativa (Grup 2)',
-          color: '#C02640',
+          moduleId: 'optativa',
+          code: 'Optativa',
+          name: 'Optativa · Grupo 2',
+          color: '#0D9488',
         },
         {
           start: '11:15',
           end: '12:15',
-          code: 'M1223 DINAMITZAC',
-          name: 'M1223 Dinamització del punt de venda',
-          color: '#4C3AB8',
+          moduleId: 'escaparatismo',
+          code: 'Escaparatismo',
+          name: 'Dinamización del Punto de Venta',
+          color: '#E04F34',
         },
         {
           start: '12:25',
           end: '13:25',
-          code: 'M1223',
-          name: 'M1223 Dinamització del punt de venda',
+          moduleId: 'escaparatismo',
+          code: 'Escaparatismo',
+          name: 'Dinamización del Punto de Venta',
           color: '#E04F34',
         },
         {
           start: '13:25',
           end: '14:25',
-          code: 'IPO I',
-          name: 'Itinerari Personal per a l’Ocupabilitat I (FOL)',
-          color: '#E02424',
+          moduleId: 'ipo',
+          code: 'IPO',
+          name: 'Itinerario de Empleabilidad I',
+          color: '#4C3AB8',
         },
       ],
     },
     {
-      dayName: 'Dijous',
+      dayName: 'Jueves',
       dayShort: 'DJ',
       dayIndex: 4,
       periods: [
         {
           start: '08:00',
           end: '09:00',
-          code: 'COMERÇ ELECTR.',
-          name: 'Comerç Electrònic',
+          moduleId: 'comercio_electronico',
+          code: 'Comercio Electrónico',
+          name: 'Tienda Online y Digital',
           color: '#5542BA',
         },
         {
           start: '09:00',
           end: '10:00',
-          code: 'Tutoria',
-          name: 'Tutoria de Grup',
+          moduleId: 'tutoria',
+          code: 'Tutoría',
+          name: 'Tutoría de Grupo',
           color: '#0F766E',
         },
         {
           start: '10:15',
           end: '11:15',
-          code: '1228-Magatzem',
-          name: 'Gestió d’un Petit Comerç / Magatzem',
+          moduleId: 'almacen',
+          code: 'Almacén',
+          name: 'Gestión de Almacén y Stock',
           color: '#D91D5C',
         },
         {
           start: '11:15',
           end: '12:15',
-          code: 'DINAMITZAC',
-          name: 'M1223 Dinamització Comercial',
-          color: '#1565C0',
+          moduleId: 'escaparatismo',
+          code: 'Escaparatismo',
+          name: 'Dinamización Comercial',
+          color: '#E04F34',
         },
         {
           start: '12:25',
           end: '13:25',
-          code: 'VENDA TÈCNICA',
-          name: 'Tècniques de Venda i Negociació',
-          color: '#0284C7',
+          moduleId: 'venta_tecnica',
+          code: 'Venta Técnica',
+          name: 'Técnicas de Venta y Negociación',
+          color: '#E11D62',
         },
         {
           start: '13:25',
           end: '14:25',
-          code: 'IPO I',
-          name: 'Itinerari Personal per a l’Ocupabilitat I (FOL)',
-          color: '#3F35A3',
+          moduleId: 'ipo',
+          code: 'IPO',
+          name: 'Itinerario de Empleabilidad I',
+          color: '#4C3AB8',
         },
       ],
     },
     {
-      dayName: 'Divendres',
+      dayName: 'Viernes',
       dayShort: 'DV',
       dayIndex: 5,
       periods: [
         {
           start: '08:00',
           end: '09:00',
-          code: 'VENDA TÈCNICA G2',
-          name: 'Tècniques de Venda (G2)',
+          moduleId: 'venta_tecnica',
+          code: 'Venta Técnica',
+          name: 'Técnicas de Venta · Grupo 2',
           color: '#E11D62',
         },
         {
           start: '09:00',
           end: '10:00',
-          code: '1228-MAGatzem',
-          name: 'Gestió d’un Petit Comerç / Magatzem',
-          color: '#C5221F',
+          moduleId: 'almacen',
+          code: 'Almacén',
+          name: 'Gestión de Almacén y Stock',
+          color: '#D91D5C',
         },
         {
           start: '10:15',
           end: '11:15',
-          code: 'IPO I',
-          name: 'Itinerari Personal per a l’Ocupabilitat I (FOL)',
+          moduleId: 'ipo',
+          code: 'IPO',
+          name: 'Itinerario de Empleabilidad I',
           color: '#4C3AB8',
         },
         {
           start: '11:15',
           end: '12:15',
-          code: 'Mòdul 1234',
-          name: 'Mòdul 1234 - Aplicacions Informàtiques',
+          moduleId: 'informatica',
+          code: 'Informática',
+          name: 'Aplicaciones Informáticas',
           color: '#831843',
         },
         {
           start: '13:25',
           end: '14:25',
-          code: 'Mòdul 1231',
-          name: 'Mòdul 1231 - Màrqueting Comercial',
-          color: '#B91C1C',
+          moduleId: 'marketing',
+          code: 'Marketing',
+          name: 'Marketing Comercial',
+          color: '#891D59',
         },
       ],
     },
   ],
 };
+
+export function detectModuleForTask(
+  task: { title: string; notes?: string | null; category?: string; moduleId?: ModuleId },
+  overrideModuleId?: ModuleId
+): CycleModule {
+  if (overrideModuleId && MODULE_MAP[overrideModuleId]) {
+    return MODULE_MAP[overrideModuleId];
+  }
+  if (task.moduleId && MODULE_MAP[task.moduleId]) {
+    return MODULE_MAP[task.moduleId];
+  }
+
+  const hay = ` ${task.title || ''} ${task.notes || ''} `.toLowerCase();
+  for (const mod of CYCLE_MODULES) {
+    if (mod.id === 'personal') continue;
+    if (mod.keywords.some((kw) => hay.includes(kw))) {
+      return mod;
+    }
+  }
+
+  if (task.category === 'Estudios') {
+    return MODULE_MAP.marketing;
+  }
+  return MODULE_MAP.personal;
+}
+
+/**
+ * Devuelve la fecha ISO (YYYY-MM-DD) de la próxima clase de ese módulo
+ * estrictamente posterior a `fromISO`, o null si es Personal.
+ */
+export function getNextClassDateForModule(
+  moduleId: ModuleId,
+  fromISO = getTodayISO()
+): { dateISO: string; dayName: string; startTime: string } | null {
+  if (moduleId === 'personal') return null;
+
+  const base = new Date(`${fromISO}T12:00:00`);
+  for (let delta = 1; delta <= 10; delta += 1) {
+    const candidateISO = addDaysISO(fromISO, delta);
+    const d = new Date(base);
+    d.setDate(d.getDate() + delta);
+    const jsDay = d.getDay(); // 1..5
+    const daySchedule = SALESIANS_1_COMERCIO.schedule.find((s) => s.dayIndex === jsDay);
+    if (!daySchedule) continue;
+    const match = daySchedule.periods.find((p) => p.moduleId === moduleId);
+    if (match) {
+      return {
+        dateISO: candidateISO,
+        dayName: daySchedule.dayName,
+        startTime: match.start,
+      };
+    }
+  }
+  return null;
+}
+
+/**
+ * Calcula el día previo a la próxima clase de ese módulo.
+ * Si la próxima clase es justo mañana (delta = 1), devuelve mañana para no dejarla atrás.
+ */
+export function getDayBeforeNextClassISO(
+  moduleId: ModuleId,
+  fromISO = getTodayISO()
+): { targetISO: string; nextClassDayName: string | null } {
+  const next = getNextClassDateForModule(moduleId, fromISO);
+  if (!next) {
+    return { targetISO: addDaysISO(fromISO, 1), nextClassDayName: null };
+  }
+  const dayBefore = addDaysISO(next.dateISO, -1);
+  if (dayBefore <= fromISO) {
+    return { targetISO: next.dateISO, nextClassDayName: next.dayName };
+  }
+  return { targetISO: dayBefore, nextClassDayName: next.dayName };
+}
+
+/**
+ * Devuelve los módulos únicos cursados hoy (o el lunes si es fin de semana)
+ * para el check rápido de salida de clase.
+ */
+export function getTodayUniqueModules(date = new Date()): CycleModule[] {
+  const jsDay = date.getDay();
+  const targetDayIndex = jsDay >= 1 && jsDay <= 5 ? jsDay : 1;
+  const schedule =
+    SALESIANS_1_COMERCIO.schedule.find((d) => d.dayIndex === targetDayIndex) ||
+    SALESIANS_1_COMERCIO.schedule[0];
+
+  const seen = new Set<ModuleId>();
+  const result: CycleModule[] = [];
+  for (const period of schedule.periods) {
+    if (!seen.has(period.moduleId) && MODULE_MAP[period.moduleId]) {
+      seen.add(period.moduleId);
+      result.push(MODULE_MAP[period.moduleId]);
+    }
+  }
+  return result;
+}

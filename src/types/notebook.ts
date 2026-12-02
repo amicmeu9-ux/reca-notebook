@@ -1,3 +1,5 @@
+import type { ModuleId } from '../config/classroomData';
+
 export type TaskCategory = 'Estudios' | 'Casa' | 'Personal';
 
 export type TaskSource = 'voice_quick' | 'brain_dump' | 'scanner' | 'manual';
@@ -11,6 +13,8 @@ export interface NotebookTask {
   uid?: string;
   title: string;
   category: TaskCategory;
+  /** Módulo oficial de 1º Comercio o personal */
+  moduleId?: ModuleId;
   /** Fecha en formato YYYY-MM-DD (o null si no tiene fecha límite) */
   dueDate: string | null;
   /** Hora opcional HH:mm */

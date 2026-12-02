@@ -1,8 +1,12 @@
 import { AlertTriangle, Clock, GraduationCap, MapPin, QrCode } from 'lucide-react';
-import { useState } from 'react';
-import { SALESIANS_1_COMERCIO, type DaySchedule } from '../../config/classroomData';
+import { useEffect, useRef, useState } from 'react';
+import {
+  SALESIANS_1_COMERCIO,
+  detectModuleForTask,
+  type DaySchedule,
+} from '../../config/classroomData';
 import type { NotebookTask } from '../../types/notebook';
-import { isTomorrowFirstThing } from '../../utils/taskPriority';
+import { getTomorrowUrgencyInfo } from '../../utils/taskPriority';
 
 interface LiveSchedulePanelProps {
   tasks: NotebookTask[];
@@ -45,24 +49,57 @@ export function LiveSchedulePanel({
               : 'DL';
 
   const [selectedDayShort, setSelectedDayShort] = useState<DaySchedule['dayShort']>(defaultShort);
+  const [nowHHMM, setNowHHMM] = useState<string>(() => getCurrentTimeHHMM());
+
+  const listRef = useRef<HTMLDivElement | null>(null);
+  const focusItemRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const t = window.setInterval(() => setNowHHMM(getCurrentTimeHHMM()), 30_000);
+    return () => window.clearInterval(t);
+  }, []);
 
   const currentDaySchedule =
     SALESIANS_1_COMERCIO.schedule.find((d) => d.dayShort === selectedDayShort) ||
     SALESIANS_1_COMERCIO.schedule[0];
 
   const isViewingToday = selectedDayShort === defaultShort && todayJs >= 1 && todayJs <= 5;
-  const nowHHMM = getCurrentTimeHHMM();
+
+  // Determinar clase en curso (AHORA) y la inmediatamente siguiente (SIGUIENTE)
+  const currentIdx = isViewingToday
+    ? currentDaySchedule.periods.findIndex((p) => nowHHMM >= p.start && nowHHMM < p.end)
+    : -1;
+
+  const nextIdx = isViewingToday
+    ? currentDaySchedule.periods.findIndex((p, i) => i > currentIdx && p.start > nowHHMM)
+    : -1;
+
+  const focusIdx = currentIdx !== -1 ? currentIdx : nextIdx;
+
+  // Auto-scroll suave para dejar la clase AHORA / SIGUIENTE arriba del bloque
+  useEffect(() => {
+    if (!isViewingToday || focusIdx <= 0) return;
+    const container = listRef.current;
+    const target = focusItemRef.current;
+    if (!container || !target) return;
+    if (compact) {
+      container.scrollTo({
+        top: Math.max(0, target.offsetTop - 4),
+        behavior: 'smooth',
+      });
+    }
+  }, [isViewingToday, focusIdx, selectedDayShort, compact]);
 
   const activeTasks = tasks.filter((t) => !t.completed);
 
   return (
     <section className="rounded-2xl border border-[#27272A] bg-[#121215] p-4">
-      {/* Cabecera en castellano unificado + icono QR discreto solo para creador */}
+      {/* Cabecera en castellano + icono QR discreto solo para creador */}
       <div className="flex items-center justify-between gap-2 border-b border-[#27272A] pb-3">
-        <div>
+        <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <GraduationCap className="h-4 w-4 text-[#FAFAFA]" strokeWidth={1.75} aria-hidden="true" />
-            <h2 className="font-display text-sm font-semibold text-[#FAFAFA]">
+            <GraduationCap className="h-4 w-4 shrink-0 text-[#FAFAFA]" strokeWidth={1.75} aria-hidden="true" />
+            <h2 className="font-display truncate text-sm font-semibold text-[#FAFAFA]">
               Horario en vivo
             </h2>
           </div>
@@ -71,7 +108,7 @@ export function LiveSchedulePanel({
           </p>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1.5">
           <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-[#27272A] bg-[#09090B] px-2.5 py-1 font-mono text-[11px] text-[#A1A1AA]">
             <MapPin className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
             Aula Comercio
@@ -119,24 +156,31 @@ export function LiveSchedulePanel({
         })}
       </div>
 
-      {/* Sesiones del día */}
-      <div className={`space-y-2 ${compact ? 'max-h-[340px] overflow-y-auto pr-0.5' : ''}`}>
+      {/* Sesiones del día con atenuación de clases pasadas y auto-foco en AHORA / SIGUIENTE */}
+      <div
+        ref={listRef}
+        className={`relative space-y-2 ${compact ? 'max-h-[340px] overflow-y-auto pr-0.5' : ''}`}
+      >
         {currentDaySchedule.periods.map((period, idx) => {
-          const isNow = isViewingToday && nowHHMM >= period.start && nowHHMM < period.end;
+          const isNow = idx === currentIdx;
+          const isNext = idx === nextIdx;
+          const isPast = isViewingToday && period.end <= nowHHMM;
+
           const matchingTasks = activeTasks.filter(
-            (t) =>
-              t.title.toLowerCase().includes(period.code.toLowerCase()) ||
-              t.title.toLowerCase().includes(period.name.toLowerCase())
+            (t) => detectModuleForTask(t).id === period.moduleId
           );
 
           return (
             <div
-              key={`${selectedDayShort}-${period.code}-${idx}`}
+              key={`${selectedDayShort}-${period.moduleId}-${idx}`}
+              ref={idx === focusIdx ? focusItemRef : undefined}
               className={`rounded-xl border px-3 py-2.5 transition ${
                 isNow
                   ? 'border-[#FFFFFF] bg-[#18181B]'
-                  : 'border-[#27272A] bg-[#09090B]'
-              }`}
+                  : isNext
+                    ? 'border-[#3F3F46] bg-[#141418]'
+                    : 'border-[#27272A] bg-[#09090B]'
+              } ${isPast ? 'opacity-50' : ''}`}
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="flex min-w-0 items-start gap-2.5">
@@ -155,6 +199,11 @@ export function LiveSchedulePanel({
                           Ahora
                         </span>
                       )}
+                      {!isNow && isNext && (
+                        <span className="rounded border border-[#27272A] bg-[#121215] px-1.5 py-0.5 font-mono text-[9px] font-medium uppercase text-[#FAFAFA]">
+                          Siguiente
+                        </span>
+                      )}
                     </div>
                     <p className="truncate text-[11px] text-[#A1A1AA]">{period.name}</p>
                   </div>
@@ -169,18 +218,19 @@ export function LiveSchedulePanel({
               {matchingTasks.length > 0 && (
                 <div className="mt-2 space-y-1 border-t border-[#27272A] pt-2">
                   {matchingTasks.map((t) => {
-                    const critical = isTomorrowFirstThing(t);
+                    const urgency = getTomorrowUrgencyInfo(t);
+                    const isCritical = Boolean(urgency?.isCoralCritical);
                     return (
                       <div
                         key={t.id}
                         className={`flex items-center justify-between gap-2 rounded-lg border px-2 py-1 text-[11px] ${
-                          critical
+                          isCritical
                             ? 'border-[#FF4545]/45 bg-[#FF4545]/10 text-[#FF4545]'
                             : 'border-[#27272A] bg-[#121215] text-[#FAFAFA]'
                         }`}
                       >
                         <span className="flex items-center gap-1.5 truncate font-medium">
-                          {critical && (
+                          {isCritical && (
                             <AlertTriangle className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                           )}
                           <span className="truncate">{t.title}</span>

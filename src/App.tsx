@@ -40,6 +40,8 @@ export function App() {
     dismissToast,
     addTasks,
     setTaskProgress,
+    setTaskModule,
+    quickAddHalfFinishedForModule,
     updateTask,
     deleteTask,
     clearCompletedTasks,
@@ -417,6 +419,8 @@ export function App() {
                 tasks={tasks}
                 showSchedule={false}
                 onSetProgress={(id, st) => void setTaskProgress(id, st)}
+                onChangeModule={(id, mod) => void setTaskModule(id, mod)}
+                onQuickHalfFinished={(mod) => void quickAddHalfFinishedForModule(mod)}
                 onQuickRename={handleQuickRename}
                 onDeleteTask={(id) => void deleteTask(id)}
               />
@@ -426,6 +430,7 @@ export function App() {
                   tasks={tasks}
                   showInlineAdd={false}
                   onSetProgress={(id, st) => void setTaskProgress(id, st)}
+                  onChangeModule={(id, mod) => void setTaskModule(id, mod)}
                   onQuickRename={handleQuickRename}
                   onDeleteTask={(id) => void deleteTask(id)}
                   onAddTasks={addTasks}
@@ -458,6 +463,8 @@ export function App() {
                   isAdmin={isAdmin}
                   onOpenProjector={() => setProjectorOpen(true)}
                   onSetProgress={(id, st) => void setTaskProgress(id, st)}
+                  onChangeModule={(id, mod) => void setTaskModule(id, mod)}
+                  onQuickHalfFinished={(mod) => void quickAddHalfFinishedForModule(mod)}
                   onQuickRename={handleQuickRename}
                   onDeleteTask={(id) => void deleteTask(id)}
                 />
@@ -492,6 +499,7 @@ export function App() {
                   tasks={tasks}
                   showInlineAdd
                   onSetProgress={(id, st) => void setTaskProgress(id, st)}
+                  onChangeModule={(id, mod) => void setTaskModule(id, mod)}
                   onQuickRename={handleQuickRename}
                   onDeleteTask={(id) => void deleteTask(id)}
                   onAddTasks={addTasks}

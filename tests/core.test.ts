@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BRAND_CONFIG, formatCurrencyAmount } from '../src/config/brand';
+import { detectModuleForTask, getDayBeforeNextClassISO } from '../src/config/classroomData';
+import { getTomorrowUrgencyInfo } from '../src/utils/taskPriority';
 import type { NotebookTask } from '../src/types/notebook';
 import { addDaysISO, formatDueDateEs, getDailyCooldownStatus, getTodayISO } from '../src/utils/dateUtils';
 import { buildBackupJson, parseBackupJson } from '../src/utils/backupUtils';
@@ -623,5 +625,53 @@ describe('server/accessControl (QR anti-foto y prueba de 7 días)', () => {
         t0 + LIVE_QR_TTL_MS + 1_000
       )
     ).toThrow(/caduc/i);
+  });
+});
+
+describe('Salesians 1º Comercio — Módulos, urgencia real y reprogramación A medias', () => {
+  it('detecta el módulo específico (Inglés, Marketing) en vez de etiqueta genérica', () => {
+    expect(detectModuleForTask({ title: 'Acabar lo de inglés de ayer', category: 'Estudios' }).label).toBe('Inglés');
+    expect(detectModuleForTask({ title: 'El viernes examen marketing', category: 'Estudios' }).label).toBe('Marketing');
+    expect(detectModuleForTask({ title: 'Cita dental', category: 'Personal' }).label).toBe('Personal');
+  });
+
+  it('solo dice Mañana a primera hora para 08:00-09:00 y usa Examen mañana / Prioridad para 10:30', () => {
+    const today = '2026-12-02';
+    const baseTask: NotebookTask = {
+      id: 't1',
+      title: 'Prueba',
+      category: 'Estudios',
+      dueDate: '2026-12-03',
+      dueTime: '08:30',
+      isExam: true,
+      completed: false,
+      source: 'manual',
+      createdAt: '2026-12-02T10:00:00Z',
+    };
+
+    expect(getTomorrowUrgencyInfo(baseTask, today)).toEqual({
+      label: 'Mañana a primera hora',
+      isCoralCritical: true,
+    });
+    expect(getTomorrowUrgencyInfo({ ...baseTask, dueTime: '10:30', isExam: true }, today)).toEqual({
+      label: 'Examen mañana',
+      isCoralCritical: true,
+    });
+    expect(getTomorrowUrgencyInfo({ ...baseTask, dueTime: '10:30', isExam: false }, today)).toEqual({
+      label: 'Prioridad para mañana',
+      isCoralCritical: false,
+    });
+  });
+
+  it('reprograma A medias al día previo a la siguiente clase del módulo en el horario', () => {
+    // 2026-12-02 es miércoles -> próxima clase de Marketing es viernes 2026-12-04 -> día previo = jueves 2026-12-03
+    const marketingNext = getDayBeforeNextClassISO('marketing', '2026-12-02');
+    expect(marketingNext.targetISO).toBe('2026-12-03');
+    expect(marketingNext.nextClassDayName).toBe('Viernes');
+
+    // Próxima clase de Inglés desde miércoles 2026-12-02 es martes 2026-12-08 -> día previo = lunes 2026-12-07
+    const inglesNext = getDayBeforeNextClassISO('ingles', '2026-12-02');
+    expect(inglesNext.targetISO).toBe('2026-12-07');
+    expect(inglesNext.nextClassDayName).toBe('Martes');
   });
 });

@@ -1,21 +1,25 @@
 import {
   AlertTriangle,
-  BookOpen,
   Check,
+  ChevronDown,
   CircleDot,
   Clock,
-  Home,
   SkipForward,
   Trash2,
-  User,
 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
+import {
+  CYCLE_MODULES,
+  detectModuleForTask,
+  type ModuleId,
+} from '../../config/classroomData';
 import type { NotebookTask, TaskProgressStatus } from '../../types/notebook';
-import { formatNeutralDueLabel, isTomorrowFirstThing } from '../../utils/taskPriority';
+import { formatNeutralDueLabel, getTomorrowUrgencyInfo } from '../../utils/taskPriority';
 
 interface AntiAgendaTaskCardProps {
   task: NotebookTask;
   onSetProgress: (taskId: string, status: TaskProgressStatus) => void;
+  onChangeModule: (taskId: string, moduleId: ModuleId) => void;
   onQuickRename: (taskId: string, title: string) => void;
   onDelete: (taskId: string) => void;
 }
@@ -23,21 +27,22 @@ interface AntiAgendaTaskCardProps {
 export function AntiAgendaTaskCard({
   task,
   onSetProgress,
+  onChangeModule,
   onQuickRename,
   onDelete,
 }: AntiAgendaTaskCardProps) {
   const [editingInline, setEditingInline] = useState(false);
+  const [pickingModule, setPickingModule] = useState(false);
   const [draftTitle, setDraftTitle] = useState(task.title);
 
   const status: TaskProgressStatus = task.completed
     ? 'done'
     : task.progressStatus || 'pending';
 
-  const criticalTomorrow = isTomorrowFirstThing(task);
+  const moduleInfo = detectModuleForTask(task);
+  const tomorrowInfo = getTomorrowUrgencyInfo(task);
+  const isCoralCritical = Boolean(tomorrowInfo?.isCoralCritical);
   const dueLabel = formatNeutralDueLabel(task);
-
-  const CategoryIcon =
-    task.category === 'Estudios' ? BookOpen : task.category === 'Casa' ? Home : User;
 
   const handleRenameSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -50,19 +55,29 @@ export function AntiAgendaTaskCard({
 
   return (
     <article
-      className={`rounded-2xl border bg-[#121215] p-3.5 transition-all duration-150 ${
-        criticalTomorrow
-          ? 'border-[#FF4545]/50'
-          : 'border-[#27272A] hover:border-[#3F3F46]'
+      className={`rounded-2xl border p-3.5 transition-all duration-150 ${
+        isCoralCritical
+          ? 'border-[#FF4545]/55 bg-[#FF4545]/[0.05]'
+          : tomorrowInfo
+            ? 'border-[#3F3F46] bg-[#121215]'
+            : 'border-[#27272A] bg-[#121215] hover:border-[#3F3F46]'
       } ${status === 'done' ? 'opacity-50' : status === 'skip_today' ? 'opacity-70' : ''}`}
     >
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex items-start justify-between gap-2.5">
         <div className="min-w-0 flex-1">
-          {/* Aviso crítico exclusivo: Mañana a primera hora (#FF4545) */}
-          {criticalTomorrow && (
-            <div className="mb-1.5 inline-flex items-center gap-1.5 rounded-full border border-[#FF4545]/40 bg-[#FF4545]/10 px-2 py-0.5 text-[11px] font-medium text-[#FF4545]">
-              <AlertTriangle className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
-              <span>Mañana a primera hora</span>
+          {/* Única píldora de urgencia (sin doble caja envolvente) */}
+          {tomorrowInfo && (
+            <div
+              className={`mb-1.5 inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium ${
+                isCoralCritical
+                  ? 'border-[#FF4545]/45 bg-[#FF4545]/12 text-[#FF4545]'
+                  : 'border-[#27272A] bg-[#09090B] text-[#FAFAFA]'
+              }`}
+            >
+              {isCoralCritical && (
+                <AlertTriangle className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
+              )}
+              <span>{tomorrowInfo.label}</span>
             </div>
           )}
 
@@ -94,12 +109,22 @@ export function AntiAgendaTaskCard({
             </button>
           )}
 
-          {/* Metadatos técnicos sobrios (cero culpa, cero rojo en atrasos) */}
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#A1A1AA]">
-            <span className="inline-flex items-center gap-1">
-              <CategoryIcon className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
-              <span>{task.category === 'Estudios' ? 'Escuela' : task.category}</span>
-            </span>
+          {/* Metadatos: Módulo específico clicable (con su punto de color) + fecha + examen */}
+          <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-[#A1A1AA]">
+            <button
+              type="button"
+              onClick={() => setPickingModule((v) => !v)}
+              title="Toca para cambiar de asignatura"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#27272A] bg-[#09090B] px-2 py-0.5 text-[11px] font-medium text-[#FAFAFA] transition hover:border-[#3F3F46]"
+            >
+              <span
+                aria-hidden="true"
+                className="h-2 w-2 shrink-0 rounded-full"
+                style={{ backgroundColor: moduleInfo.color }}
+              />
+              <span>{moduleInfo.label}</span>
+              <ChevronDown className="h-2.5 w-2.5 text-[#A1A1AA]" strokeWidth={1.75} aria-hidden="true" />
+            </button>
 
             {task.isExam && (
               <span className="rounded border border-[#27272A] bg-[#09090B] px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wide text-[#FAFAFA]">
@@ -122,50 +147,81 @@ export function AntiAgendaTaskCard({
           type="button"
           onClick={() => onDelete(task.id)}
           aria-label={`Eliminar ${task.title}`}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#A1A1AA] transition hover:bg-[#09090B] hover:text-[#FAFAFA]"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[#A1A1AA] transition hover:bg-[#09090B] hover:text-[#FAFAFA]"
         >
           <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
         </button>
       </div>
 
-      {/* Estados reales en 1 toque: Hecho · A medias · Paso hoy */}
-      <div className="mt-3 flex items-center gap-1.5 border-t border-[#27272A] pt-2.5">
+      {/* Selector rápido de asignatura en 1 toque */}
+      {pickingModule && (
+        <div className="mt-2.5 flex flex-wrap gap-1.5 rounded-xl border border-[#27272A] bg-[#09090B] p-2">
+          {CYCLE_MODULES.map((mod) => {
+            const active = mod.id === moduleInfo.id;
+            return (
+              <button
+                key={mod.id}
+                type="button"
+                onClick={() => {
+                  onChangeModule(task.id, mod.id);
+                  setPickingModule(false);
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+                  active
+                    ? 'border-[#FFFFFF] bg-[#FFFFFF] text-[#09090B]'
+                    : 'border-[#27272A] bg-[#121215] text-[#A1A1AA] hover:text-[#FAFAFA]'
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className="h-1.5 w-1.5 rounded-full"
+                  style={{ backgroundColor: mod.color }}
+                />
+                <span>{mod.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Botonera ligera y compacta (sin bloques pesados a todo el ancho) */}
+      <div className="mt-2.5 flex flex-wrap items-center gap-1.5 pt-1">
         <button
           type="button"
           onClick={() => onSetProgress(task.id, status === 'done' ? 'pending' : 'done')}
-          className={`inline-flex min-h-[34px] flex-1 items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-medium transition active:scale-[0.98] ${
+          className={`inline-flex h-7 items-center gap-1 rounded-lg border px-2.5 text-[11px] font-medium transition active:scale-[0.97] ${
             status === 'done'
               ? 'border-[#FFFFFF] bg-[#FFFFFF] text-[#09090B]'
               : 'border-[#27272A] bg-[#09090B] text-[#FAFAFA] hover:border-[#3F3F46]'
           }`}
         >
-          <Check className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+          <Check className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
           <span>Hecho</span>
         </button>
 
         <button
           type="button"
           onClick={() => onSetProgress(task.id, status === 'half' ? 'pending' : 'half')}
-          className={`inline-flex min-h-[34px] flex-1 items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-medium transition active:scale-[0.98] ${
+          className={`inline-flex h-7 items-center gap-1 rounded-lg border px-2.5 text-[11px] font-medium transition active:scale-[0.97] ${
             status === 'half'
               ? 'border-[#FAFAFA] bg-[#27272A] text-[#FAFAFA]'
-              : 'border-[#27272A] bg-[#09090B] text-[#A1A1AA] hover:border-[#3F3F46] hover:text-[#FAFAFA]'
+              : 'border-[#27272A] bg-transparent text-[#A1A1AA] hover:border-[#3F3F46] hover:text-[#FAFAFA]'
           }`}
         >
-          <CircleDot className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+          <CircleDot className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
           <span>A medias</span>
         </button>
 
         <button
           type="button"
           onClick={() => onSetProgress(task.id, status === 'skip_today' ? 'pending' : 'skip_today')}
-          className={`inline-flex min-h-[34px] flex-1 items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-medium transition active:scale-[0.98] ${
+          className={`inline-flex h-7 items-center gap-1 rounded-lg border px-2.5 text-[11px] font-medium transition active:scale-[0.97] ${
             status === 'skip_today'
               ? 'border-[#FAFAFA] bg-[#27272A] text-[#FAFAFA]'
-              : 'border-[#27272A] bg-[#09090B] text-[#A1A1AA] hover:border-[#3F3F46] hover:text-[#FAFAFA]'
+              : 'border-[#27272A] bg-transparent text-[#A1A1AA] hover:border-[#3F3F46] hover:text-[#FAFAFA]'
           }`}
         >
-          <SkipForward className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+          <SkipForward className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
           <span>Paso hoy</span>
         </button>
       </div>

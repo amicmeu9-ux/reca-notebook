@@ -50,6 +50,7 @@ export interface NotebookRepository {
 const LOCAL_STORAGE_KEY = 'reca_state_v1';
 const LEGACY_STORAGE_KEY = 'notebook_state_v1';
 const TITLE_MIGRATION_KEY = 'notebook_titles_polished_v2';
+const SALESIANS_STARTER_MIGRATION_KEY = 'reca_salesians_starters_v1';
 const CLOUD_MIGRATED_PREFIX = 'reca_migrated_uid_';
 
 const STRICT_ISO_RE =
@@ -119,49 +120,53 @@ function createInitialLocalState(): { tasks: NotebookTask[]; wallet: WalletState
   const starterTasks: NotebookTask[] = [
     {
       id: createId('task'),
-      title: 'Repasar Cálculo',
+      title: 'Ejercicios de Inglés',
       category: 'Estudios',
+      moduleId: 'ingles',
       dueDate: today,
       dueTime: '18:00',
       isExam: false,
       completed: false,
       completedAt: null,
       source: 'manual',
-      notes: 'Tema 4 · 5 ejercicios pendientes',
+      notes: 'Vocabulario comercial · Unidad 4',
       createdAt: now,
     },
     {
       id: createId('task'),
-      title: 'Parcial de Física',
+      title: 'Examen de Marketing',
       category: 'Estudios',
-      dueDate: addDaysISO(today, 3),
-      dueTime: '10:30',
+      moduleId: 'marketing',
+      dueDate: addDaysISO(today, 1),
+      dueTime: '08:30',
       isExam: true,
       completed: false,
       completedAt: null,
       source: 'scanner',
-      notes: 'Fundamentos · Aula 204 · Formulario',
+      notes: 'Temas 1-3 · Aula Comercio',
       createdAt: now,
     },
     {
       id: createId('task'),
-      title: 'Café y cuaderno',
-      category: 'Casa',
-      dueDate: today,
+      title: 'Presupuesto de Compras',
+      category: 'Estudios',
+      moduleId: 'compras',
+      dueDate: addDaysISO(today, 2),
       dueTime: null,
       isExam: false,
       completed: false,
       completedAt: null,
       source: 'voice_quick',
-      notes: null,
+      notes: 'Comparativa de proveedores',
       createdAt: now,
     },
     {
       id: createId('task'),
       title: 'Cita dental',
       category: 'Personal',
-      dueDate: addDaysISO(today, 1),
-      dueTime: null,
+      moduleId: 'personal',
+      dueDate: addDaysISO(today, 3),
+      dueTime: '17:30',
       isExam: false,
       completed: false,
       completedAt: null,
@@ -230,6 +235,52 @@ class LocalNotebookRepository implements NotebookRepository {
         const nextState = { tasks: migratedTasks, wallet: nextWallet };
         localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(nextState));
         localStorage.setItem(TITLE_MIGRATION_KEY, '1');
+        return nextState;
+      }
+
+      if (!localStorage.getItem(SALESIANS_STARTER_MIGRATION_KEY)) {
+        const today = getTodayISO();
+        const replaced = parsed.tasks.map((t) => {
+          const lower = t.title.toLowerCase();
+          if (lower.includes('parcial de física') || lower.includes('parcial de fisica')) {
+            return {
+              ...t,
+              title: 'Examen de Marketing',
+              category: 'Estudios' as const,
+              moduleId: 'marketing' as const,
+              dueDate: addDaysISO(today, 1),
+              dueTime: '08:30',
+              isExam: true,
+              notes: 'Temas 1-3 · Aula Comercio',
+            };
+          }
+          if (lower.includes('repasar cálculo') || lower.includes('repasar calculo')) {
+            return {
+              ...t,
+              title: 'Ejercicios de Inglés',
+              category: 'Estudios' as const,
+              moduleId: 'ingles' as const,
+              dueDate: today,
+              dueTime: '18:00',
+              notes: 'Vocabulario comercial · Unidad 4',
+            };
+          }
+          if (lower.includes('café y cuaderno') || lower.includes('cafe y cuaderno')) {
+            return {
+              ...t,
+              title: 'Presupuesto de Compras',
+              category: 'Estudios' as const,
+              moduleId: 'compras' as const,
+              dueDate: addDaysISO(today, 2),
+              dueTime: null,
+              notes: 'Comparativa de proveedores',
+            };
+          }
+          return t;
+        });
+        const nextState = { tasks: replaced, wallet: nextWallet };
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(nextState));
+        localStorage.setItem(SALESIANS_STARTER_MIGRATION_KEY, '1');
         return nextState;
       }
 

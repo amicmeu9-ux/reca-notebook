@@ -10,6 +10,12 @@ import {
   createRepositoryForUser,
   type NotebookSnapshot,
 } from '../services/repository/notebookRepository';
+import {
+  MODULE_MAP,
+  detectModuleForTask,
+  getDayBeforeNextClassISO,
+  type ModuleId,
+} from '../config/classroomData';
 import type {
   AppUserProfile,
   ExtractedTaskDraft,
@@ -18,11 +24,12 @@ import type {
   TaskProgressStatus,
   TaskSource,
 } from '../types/notebook';
-import { getTodayISO } from '../utils/dateUtils';
+import { addDaysISO, getTodayISO } from '../utils/dateUtils';
 import { playFeedbackTone } from '../utils/mediaUtils';
 import { canRedeemPendingReferral, normalizeReferralCode } from '../utils/referralUtils';
 
 const PROGRESS_STORAGE_KEY = 'reca_task_progress_v1';
+const MODULE_STORAGE_KEY = 'reca_task_modules_v1';
 
 interface StoredProgressEntry {
   status: 'half' | 'skip_today';
@@ -43,6 +50,25 @@ function loadProgressMap(): Record<string, StoredProgressEntry> {
 function saveProgressMap(map: Record<string, StoredProgressEntry>): void {
   try {
     localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(map));
+  } catch {
+    // ignore
+  }
+}
+
+function loadModuleMap(): Record<string, ModuleId> {
+  try {
+    const raw = localStorage.getItem(MODULE_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, ModuleId>;
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveModuleMap(map: Record<string, ModuleId>): void {
+  try {
+    localStorage.setItem(MODULE_STORAGE_KEY, JSON.stringify(map));
   } catch {
     // ignore
   }
@@ -80,6 +106,9 @@ export function useNotebookStore() {
   const [toast, setToast] = useState<ToastNotice | null>(null);
   const [progressMap, setProgressMap] = useState<Record<string, StoredProgressEntry>>(() =>
     typeof window !== 'undefined' ? loadProgressMap() : {}
+  );
+  const [moduleMap, setModuleMap] = useState<Record<string, ModuleId>>(() =>
+    typeof window !== 'undefined' ? loadModuleMap() : {}
   );
   const tasksRef = useRef<NotebookTask[]>([]);
   const redeemingRef = useRef(false);
@@ -325,6 +354,23 @@ export function useNotebookStore() {
     [repository, showToast]
   );
 
+  const setTaskModule = useCallback(
+    async (taskId: string, moduleId: ModuleId) => {
+      const mod = MODULE_MAP[moduleId];
+      if (!mod) return;
+      setModuleMap((prev) => {
+        const next = { ...prev, [taskId]: moduleId };
+        saveModuleMap(next);
+        return next;
+      });
+      await repository.updateTask(taskId, {
+        category: mod.category === 'Personal' ? 'Personal' : 'Estudios',
+      });
+      showToast(`Asignado a ${mod.label}.`, 'info');
+    },
+    [repository, showToast]
+  );
+
   const setTaskProgress = useCallback(
     async (taskId: string, nextStatus: TaskProgressStatus) => {
       const target = tasksRef.current.find((t) => t.id === taskId);
@@ -349,38 +395,110 @@ export function useNotebookStore() {
         await repository.toggleTask(taskId);
       }
 
+      if (nextStatus === 'half') {
+        const mod = detectModuleForTask(target, moduleMap[taskId]);
+        const { targetISO, nextClassDayName } = getDayBeforeNextClassISO(mod.id, todayISO);
+        await repository.updateTask(taskId, { dueDate: targetISO });
+        setProgressMap((prev) => {
+          const next = { ...prev, [taskId]: { status: 'half' as const, dateISO: todayISO } };
+          saveProgressMap(next);
+          return next;
+        });
+        playFeedbackTone('check');
+        showToast(
+          nextClassDayName
+            ? `A medias · Reprogramado antes de ${mod.label} (${nextClassDayName}).`
+            : 'A medias · Reprogramado para mañana.',
+          'info'
+        );
+        return;
+      }
+
+      if (nextStatus === 'skip_today') {
+        const tomorrowISO = addDaysISO(todayISO, 1);
+        await repository.updateTask(taskId, { dueDate: tomorrowISO });
+        setProgressMap((prev) => {
+          const next = { ...prev, [taskId]: { status: 'skip_today' as const, dateISO: todayISO } };
+          saveProgressMap(next);
+          return next;
+        });
+        playFeedbackTone('check');
+        showToast('Movida a mañana sin estrés.', 'info');
+        return;
+      }
+
       setProgressMap((prev) => {
         const next = { ...prev };
-        if (nextStatus === 'pending') {
-          delete next[taskId];
-        } else {
-          next[taskId] = { status: nextStatus, dateISO: todayISO };
-        }
+        delete next[taskId];
         saveProgressMap(next);
         return next;
       });
       playFeedbackTone('check');
     },
-    [repository]
+    [moduleMap, repository, showToast]
+  );
+
+  const quickAddHalfFinishedForModule = useCallback(
+    async (moduleId: ModuleId) => {
+      const mod = MODULE_MAP[moduleId];
+      if (!mod) return;
+      const todayISO = getTodayISO();
+      const { targetISO, nextClassDayName } = getDayBeforeNextClassISO(mod.id, todayISO);
+      const created = await repository.addTasks(
+        [
+          {
+            title: `Terminar pendiente de ${mod.label}`,
+            category: mod.category === 'Personal' ? 'Personal' : 'Estudios',
+            dueDate: targetISO,
+            dueTime: null,
+            isExam: false,
+            notes: nextClassDayName ? `Antes de la clase del ${nextClassDayName}` : null,
+          },
+        ],
+        'manual'
+      );
+      if (created[0]) {
+        const newId = created[0].id;
+        setModuleMap((prev) => {
+          const next = { ...prev, [newId]: mod.id };
+          saveModuleMap(next);
+          return next;
+        });
+        setProgressMap((prev) => {
+          const next = { ...prev, [newId]: { status: 'half' as const, dateISO: todayISO } };
+          saveProgressMap(next);
+          return next;
+        });
+      }
+      playFeedbackTone('check');
+      showToast(
+        nextClassDayName
+          ? `Apuntado ${mod.label} para antes del ${nextClassDayName}.`
+          : `Apuntado pendiente de ${mod.label}.`,
+        'success'
+      );
+    },
+    [repository, showToast]
   );
 
   const enrichedTasks = useMemo<NotebookTask[]>(() => {
     const todayISO = getTodayISO();
     return snapshot.tasks.map((task) => {
+      const resolvedMod = detectModuleForTask(task, moduleMap[task.id]);
+      const baseWithMod = { ...task, moduleId: resolvedMod.id };
       if (task.completed) {
-        return { ...task, progressStatus: 'done' as const };
+        return { ...baseWithMod, progressStatus: 'done' as const };
       }
       const entry = progressMap[task.id];
       if (!entry) {
-        return { ...task, progressStatus: 'pending' as const };
+        return { ...baseWithMod, progressStatus: 'pending' as const };
       }
-      // "Paso hoy" solo aplica durante el día actual; mañana vuelve como pendiente sin culpa
       if (entry.status === 'skip_today' && entry.dateISO !== todayISO) {
-        return { ...task, progressStatus: 'pending' as const };
+        return { ...baseWithMod, progressStatus: 'pending' as const };
       }
-      return { ...task, progressStatus: entry.status };
+      return { ...baseWithMod, progressStatus: entry.status };
     });
-  }, [snapshot.tasks, progressMap]);
+  }, [snapshot.tasks, progressMap, moduleMap]);
 
   const clearCompletedTasks = useCallback(async () => {
     const removed = await repository.clearCompletedTasks();
@@ -453,6 +571,8 @@ export function useNotebookStore() {
     addTasks,
     toggleTask,
     setTaskProgress,
+    setTaskModule,
+    quickAddHalfFinishedForModule,
     updateTask,
     deleteTask,
     clearCompletedTasks,

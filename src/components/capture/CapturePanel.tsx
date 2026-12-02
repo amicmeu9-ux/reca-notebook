@@ -211,7 +211,6 @@ export function CapturePanel({
           : 'flex min-h-full flex-col justify-between space-y-5 bg-[#09090B] px-5 pb-32 pt-4'
       }
     >
-      {/* Título limpio sin caja explicativa larga */}
       <div className="flex items-center justify-between">
         <h2 className="font-display text-lg font-semibold tracking-tight text-[#FAFAFA]">
           Capturar
@@ -219,16 +218,20 @@ export function CapturePanel({
         <span className="font-mono text-[11px] text-[#A1A1AA]">Voz · Texto · Foto</span>
       </div>
 
-      {/* Área de grabación activa / micrófono principal */}
+      {/* ÚNICO disparador de voz: botón circular central con acento coral #FF4545 sutil en el anillo */}
       <div className={`flex flex-col items-center justify-center ${compact ? 'py-2' : 'my-auto py-6'}`}>
         <div className="relative flex items-center justify-center">
-          {isRecording && (
-            <span
-              aria-hidden="true"
-              style={{ transform: `scale(${ringScale})` }}
-              className="pointer-events-none absolute h-32 w-32 rounded-full bg-[#FF4545]/20 transition-transform duration-100"
-            />
-          )}
+          <span
+            aria-hidden="true"
+            style={{ transform: isRecording ? `scale(${ringScale})` : undefined }}
+            className={`pointer-events-none absolute rounded-full transition-all duration-150 ${
+              compact ? 'h-24 w-24' : 'h-32 w-32'
+            } ${
+              isRecording
+                ? 'bg-[#FF4545]/25'
+                : 'border border-[#FF4545]/30 bg-[#FF4545]/[0.04]'
+            }`}
+          />
 
           <button
             type="button"
@@ -240,7 +243,7 @@ export function CapturePanel({
             } ${
               isRecording
                 ? 'bg-[#FF4545] text-[#FFFFFF] shadow-[0_0_32px_rgba(255,69,69,0.5)]'
-                : 'border border-[#27272A] bg-[#121215] text-[#FAFAFA] hover:border-[#FF4545] hover:bg-[#FF4545] hover:text-[#FFFFFF]'
+                : 'border border-[#FF4545]/55 bg-[#121215] text-[#FAFAFA] hover:bg-[#FF4545] hover:text-[#FFFFFF]'
             }`}
           >
             {processing ? (
@@ -285,7 +288,7 @@ export function CapturePanel({
         )}
       </div>
 
-      {/* Barra universal tipo WhatsApp: Foto pizarra + Texto 1 línea + Enviar/Mic */}
+      {/* Input silencioso de 1 línea: Cámara (foto pizarra) + Texto + Enviar (SIEMPRE ArrowUp, nunca otro micro) */}
       <div className="space-y-3">
         <input
           ref={photoInputRef}
@@ -316,41 +319,24 @@ export function CapturePanel({
             value={quickLine}
             onChange={(e) => setQuickLine(e.target.value)}
             disabled={processing || isRecording}
-            placeholder="Escribe en silencio o dicta..."
+            placeholder="Escribe en silencio..."
             className="min-h-[44px] min-w-0 flex-1 bg-transparent px-1.5 text-sm text-[#FAFAFA] placeholder:text-[#A1A1AA]/70 focus:outline-none"
           />
 
-          {hasTypedText ? (
-            <button
-              type="submit"
-              disabled={processing}
-              aria-label="Enviar captura"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#FFFFFF] text-[#09090B] transition hover:bg-[#E4E4E7] active:scale-95 disabled:opacity-40"
-            >
-              <ArrowUp className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              disabled={processing}
-              onClick={() => void handleMicPress()}
-              aria-label={isRecording ? 'Parar micrófono' : 'Dictar por voz'}
-              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition active:scale-95 disabled:opacity-40 ${
-                isRecording
-                  ? 'bg-[#FF4545] text-[#FFFFFF]'
-                  : 'bg-[#FFFFFF] text-[#09090B] hover:bg-[#E4E4E7]'
-              }`}
-            >
-              {isRecording ? (
-                <Square className="h-4 w-4 fill-current" strokeWidth={1.75} aria-hidden="true" />
-              ) : (
-                <Mic className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-              )}
-            </button>
-          )}
+          <button
+            type="submit"
+            disabled={processing || !hasTypedText}
+            aria-label="Enviar texto"
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition active:scale-95 ${
+              hasTypedText
+                ? 'bg-[#FFFFFF] text-[#09090B] hover:bg-[#E4E4E7]'
+                : 'border border-[#27272A] bg-[#121215] text-[#A1A1AA]/50'
+            }`}
+          >
+            <ArrowUp className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+          </button>
         </form>
 
-        {/* Última captura guardada */}
         {latestResult && latestResult.tasks.length > 0 && (
           <div className="rounded-xl border border-[#27272A] bg-[#09090B] p-3">
             <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#A1A1AA]">

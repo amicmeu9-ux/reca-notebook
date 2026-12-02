@@ -1,5 +1,10 @@
 import { ArrowUp, CalendarPlus, Loader2, Search, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
+import {
+  CYCLE_MODULES,
+  detectModuleForTask,
+  type ModuleId,
+} from '../../config/classroomData';
 import { processBrainDumpAi, processQuickVoiceAi } from '../../services/ai/geminiClient';
 import type {
   ExtractedTaskDraft,
@@ -12,46 +17,12 @@ import { AntiAgendaTaskCard } from '../tasks/AntiAgendaTaskCard';
 
 type StatusFilter = 'pendientes' | 'half' | 'skip_today' | 'done';
 
-interface ModuleFilterDef {
-  id: string;
-  label: string;
-  dotColor?: string;
-  keywords?: string[];
-}
-
-const MODULE_FILTERS: ModuleFilterDef[] = [
-  { id: 'all', label: 'Todo' },
-  { id: 'personal', label: 'Personal' },
-  { id: 'compres', label: '1229-Compres', dotColor: '#5B45BA', keywords: ['compres', 'compras', '1229'] },
-  { id: 'sac', label: 'SAC G2', dotColor: '#C41C5C', keywords: ['sac', 'atenció', 'atencion', 'client'] },
-  { id: 'venda', label: 'Venda Tècnica', dotColor: '#2B6CB0', keywords: ['venda', 'venta', 'tècnica', 'tecnica'] },
-  { id: 'ecom', label: 'Comerç Electr.', dotColor: '#6B46C1', keywords: ['electr', 'ecommerce', 'comerç', 'comercio'] },
-  { id: 'm1231', label: 'Mòdul 1231', dotColor: '#891D59', keywords: ['1231', 'màrqueting', 'marketing'] },
-  { id: 'm1223', label: 'M1223', dotColor: '#C53030', keywords: ['1223', 'dinamitz', 'dinamiz'] },
-  { id: 'magatzem', label: '1228-Magatzem', dotColor: '#D53F8C', keywords: ['1228', 'magatzem', 'almac'] },
-  { id: 'ipo', label: 'IPO I', dotColor: '#4C51BF', keywords: ['ipo', 'fol'] },
-  { id: 'angles', label: 'Mòdul 0156', dotColor: '#1E5B94', keywords: ['0156', 'anglès', 'angles', 'inglés', 'ingles'] },
-  { id: 'sost', label: 'Sostenibilitat', dotColor: '#4A369B', keywords: ['sostenib'] },
-  { id: 'cat', label: 'CAT', dotColor: '#553C9A', keywords: ['català', 'catala', 'catalán', 'catalan', ' cat'] },
-];
-
 const STATUS_FILTERS: Array<{ id: StatusFilter; label: string }> = [
   { id: 'pendientes', label: 'Activas' },
   { id: 'half', label: 'A medias' },
   { id: 'skip_today', label: 'Paso hoy' },
   { id: 'done', label: 'Hecho' },
 ];
-
-function taskMatchesModule(task: NotebookTask, moduleId: string): boolean {
-  if (moduleId === 'all') return true;
-  if (moduleId === 'personal') {
-    return task.category === 'Personal' || task.category === 'Casa';
-  }
-  const def = MODULE_FILTERS.find((m) => m.id === moduleId);
-  if (!def?.keywords) return true;
-  const hay = ` ${task.title} ${task.notes || ''}`.toLowerCase();
-  return def.keywords.some((kw) => hay.includes(kw));
-}
 
 function shouldSplitLine(text: string): boolean {
   const clean = text.trim();
@@ -65,6 +36,7 @@ interface AllTasksViewProps {
   tasks: NotebookTask[];
   showInlineAdd?: boolean;
   onSetProgress: (taskId: string, status: TaskProgressStatus) => void;
+  onChangeModule: (taskId: string, moduleId: ModuleId) => void;
   onQuickRename: (taskId: string, title: string) => void;
   onDeleteTask: (taskId: string) => void;
   onAddTasks: (drafts: ExtractedTaskDraft[], source: TaskSource) => Promise<NotebookTask[]>;
@@ -76,6 +48,7 @@ export function AllTasksView({
   tasks,
   showInlineAdd = true,
   onSetProgress,
+  onChangeModule,
   onQuickRename,
   onDeleteTask,
   onAddTasks,
@@ -83,7 +56,7 @@ export function AllTasksView({
   onNotify,
 }: AllTasksViewProps) {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('pendientes');
-  const [moduleFilter, setModuleFilter] = useState<string>('all');
+  const [moduleFilter, setModuleFilter] = useState<'all' | ModuleId>('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [quickLine, setQuickLine] = useState('');
   const [adding, setAdding] = useState(false);
@@ -123,11 +96,12 @@ export function AllTasksView({
       if (statusFilter === 'skip_today' && st !== 'skip_today') return false;
       if (statusFilter === 'done' && st !== 'done') return false;
 
-      if (!taskMatchesModule(t, moduleFilter)) return false;
+      if (moduleFilter !== 'all' && detectModuleForTask(t).id !== moduleFilter) return false;
 
       if (searchTerm.trim()) {
         const q = searchTerm.toLowerCase();
-        const hay = `${t.title} ${t.notes || ''}`.toLowerCase();
+        const modLabel = detectModuleForTask(t).label.toLowerCase();
+        const hay = `${t.title} ${t.notes || ''} ${modLabel}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -178,7 +152,6 @@ export function AllTasksView({
         </div>
       </div>
 
-      {/* Entrada en 1 línea natural */}
       {showInlineAdd && (
         <form onSubmit={handleQuickLineAdd} className="flex items-center gap-2">
           <input
@@ -204,7 +177,7 @@ export function AllTasksView({
         </form>
       )}
 
-      {/* Búsqueda + filtros por estado y por módulo oficial del ciclo / Personal */}
+      {/* Búsqueda + filtros por asignatura humanizada y por estado */}
       <div className="space-y-2.5">
         <div className="relative">
           <Search
@@ -216,14 +189,25 @@ export function AllTasksView({
             type="search"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Buscar tarea o módulo..."
+            placeholder="Buscar tarea o asignatura..."
             className="w-full rounded-xl border border-[#27272A] bg-[#121215] py-2.5 pl-10 pr-4 text-xs text-[#FAFAFA] placeholder:text-[#A1A1AA]/70 focus:border-[#FFFFFF] focus:outline-none"
           />
         </div>
 
-        {/* Filtro de módulos del ciclo y Personal */}
+        {/* Módulos humanizados del ciclo + Personal */}
         <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
-          {MODULE_FILTERS.map((mod) => {
+          <button
+            type="button"
+            onClick={() => setModuleFilter('all')}
+            className={`inline-flex min-h-[34px] shrink-0 items-center rounded-full border px-3 text-xs font-medium transition ${
+              moduleFilter === 'all'
+                ? 'border-[#FFFFFF] bg-[#FFFFFF] text-[#09090B]'
+                : 'border-[#27272A] bg-[#121215] text-[#A1A1AA] hover:border-[#3F3F46] hover:text-[#FAFAFA]'
+            }`}
+          >
+            Todo
+          </button>
+          {CYCLE_MODULES.map((mod) => {
             const active = moduleFilter === mod.id;
             return (
               <button
@@ -236,20 +220,17 @@ export function AllTasksView({
                     : 'border-[#27272A] bg-[#121215] text-[#A1A1AA] hover:border-[#3F3F46] hover:text-[#FAFAFA]'
                 }`}
               >
-                {mod.dotColor && (
-                  <span
-                    aria-hidden="true"
-                    className="h-2 w-2 rounded-full"
-                    style={{ backgroundColor: mod.dotColor }}
-                  />
-                )}
+                <span
+                  aria-hidden="true"
+                  className="h-2 w-2 rounded-full"
+                  style={{ backgroundColor: mod.color }}
+                />
                 <span>{mod.label}</span>
               </button>
             );
           })}
         </div>
 
-        {/* Filtro de estado real */}
         <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
           {STATUS_FILTERS.map((sf) => {
             const active = statusFilter === sf.id;
@@ -271,7 +252,6 @@ export function AllTasksView({
         </div>
       </div>
 
-      {/* Lista */}
       {filteredTasks.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[#27272A] bg-[#121215] p-8 text-center text-xs text-[#A1A1AA]">
           Sin elementos en este filtro.
@@ -283,6 +263,7 @@ export function AllTasksView({
               key={task.id}
               task={task}
               onSetProgress={onSetProgress}
+              onChangeModule={onChangeModule}
               onQuickRename={onQuickRename}
               onDelete={onDeleteTask}
             />
