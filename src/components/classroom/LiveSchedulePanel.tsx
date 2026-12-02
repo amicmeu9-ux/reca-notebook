@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   SALESIANS_1_COMERCIO,
   detectModuleForTask,
+  resolveDefaultScheduleDay,
   type DaySchedule,
 } from '../../config/classroomData';
 import type { NotebookTask } from '../../types/notebook';
@@ -23,47 +24,39 @@ const DAY_LABELS_ES: Record<DaySchedule['dayShort'], { short: string; full: stri
   DV: { short: 'V', full: 'Viernes' },
 };
 
-function getCurrentTimeHHMM(): string {
-  const now = new Date();
-  return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-}
-
 export function LiveSchedulePanel({
   tasks,
   compact = false,
   isAdmin = false,
   onOpenProjector,
 }: LiveSchedulePanelProps) {
-  const todayJs = new Date().getDay();
-  const defaultShort: DaySchedule['dayShort'] =
-    todayJs === 1
-      ? 'DL'
-      : todayJs === 2
-        ? 'DT'
-        : todayJs === 3
-          ? 'DM'
-          : todayJs === 4
-            ? 'DJ'
-            : todayJs === 5
-              ? 'DV'
-              : 'DL';
+  const [nowDate, setNowDate] = useState<Date>(() => new Date());
+  const defaultResolution = resolveDefaultScheduleDay(nowDate);
 
-  const [selectedDayShort, setSelectedDayShort] = useState<DaySchedule['dayShort']>(defaultShort);
-  const [nowHHMM, setNowHHMM] = useState<string>(() => getCurrentTimeHHMM());
+  const [selectedDayShort, setSelectedDayShort] = useState<DaySchedule['dayShort']>(
+    defaultResolution.dayShort
+  );
   const [showPastToday, setShowPastToday] = useState(false);
 
   const listRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    const t = window.setInterval(() => setNowHHMM(getCurrentTimeHHMM()), 30_000);
+    const t = window.setInterval(() => setNowDate(new Date()), 30_000);
     return () => window.clearInterval(t);
   }, []);
+
+  const nowHHMM = `${String(nowDate.getHours()).padStart(2, '0')}:${String(nowDate.getMinutes()).padStart(2, '0')}`;
 
   const currentDaySchedule =
     SALESIANS_1_COMERCIO.schedule.find((d) => d.dayShort === selectedDayShort) ||
     SALESIANS_1_COMERCIO.schedule[0];
 
-  const isViewingToday = selectedDayShort === defaultShort && todayJs >= 1 && todayJs <= 5;
+  const isViewingToday =
+    defaultResolution.todayShort !== null && selectedDayShort === defaultResolution.todayShort;
+  const showPreviewBadge =
+    defaultResolution.isPreview &&
+    selectedDayShort === defaultResolution.dayShort &&
+    Boolean(defaultResolution.previewLabel);
 
   // Determinar clase en curso (AHORA) y la inmediatamente siguiente (SIGUIENTE)
   const currentIdx = isViewingToday
@@ -105,8 +98,13 @@ export function LiveSchedulePanel({
               Horario en vivo
             </h2>
           </div>
-          <p className="mt-0.5 text-xs text-[#A1A1AA]">
-            Salesians · 1º Comercio · {DAY_LABELS_ES[selectedDayShort].full}
+          <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-[#A1A1AA]">
+            <span>Salesians · 1º Comercio · {DAY_LABELS_ES[selectedDayShort].full}</span>
+            {showPreviewBadge && (
+              <span className="inline-flex items-center rounded-full border border-[#27272A] bg-[#09090B] px-2 py-0.5 font-mono text-[10px] text-[#FAFAFA]/85">
+                {defaultResolution.previewLabel}
+              </span>
+            )}
           </p>
         </div>
 

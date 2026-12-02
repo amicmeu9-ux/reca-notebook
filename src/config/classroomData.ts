@@ -534,3 +534,68 @@ export function getTodayUniqueModules(date = new Date()): CycleModule[] {
   }
   return result;
 }
+
+const JS_DAY_TO_SHORT: Record<number, DaySchedule['dayShort']> = {
+  1: 'DL',
+  2: 'DT',
+  3: 'DM',
+  4: 'DJ',
+  5: 'DV',
+};
+
+export interface DefaultScheduleDayResolution {
+  dayShort: DaySchedule['dayShort'];
+  todayShort: DaySchedule['dayShort'] | null;
+  isPreview: boolean;
+  previewLabel: string | null;
+}
+
+/**
+ * Determina qué día mostrar por defecto en el Horario en vivo:
+ * - Durante la jornada lectiva (antes de que termine la última clase): hoy.
+ * - Cuando ya terminaron todas las clases de hoy (L–J): selecciona mañana ("Vista previa · Mañana").
+ * - Viernes tarde o fin de semana: selecciona Lunes ("Vista previa · Mañana" si es domingo, "Vista previa · Lunes" viernes/sábado).
+ */
+export function resolveDefaultScheduleDay(date = new Date()): DefaultScheduleDayResolution {
+  const jsDay = date.getDay(); // 0=Dom, 1=Lun .. 5=Vie, 6=Sáb
+  const nowHHMM = `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+
+  if (jsDay === 0 || jsDay === 6) {
+    return {
+      dayShort: 'DL',
+      todayShort: null,
+      isPreview: true,
+      previewLabel: jsDay === 0 ? 'Vista previa · Mañana' : 'Vista previa · Lunes',
+    };
+  }
+
+  const todayShort = JS_DAY_TO_SHORT[jsDay] || 'DL';
+  const todaySchedule = SALESIANS_1_COMERCIO.schedule.find((d) => d.dayShort === todayShort);
+  const lastPeriod = todaySchedule?.periods[todaySchedule.periods.length - 1];
+  const lastEnd = lastPeriod?.end || '14:25';
+
+  if (nowHHMM >= lastEnd) {
+    if (jsDay === 5) {
+      return {
+        dayShort: 'DL',
+        todayShort,
+        isPreview: true,
+        previewLabel: 'Vista previa · Lunes',
+      };
+    }
+    const nextShort = JS_DAY_TO_SHORT[jsDay + 1] || 'DL';
+    return {
+      dayShort: nextShort,
+      todayShort,
+      isPreview: true,
+      previewLabel: 'Vista previa · Mañana',
+    };
+  }
+
+  return {
+    dayShort: todayShort,
+    todayShort,
+    isPreview: false,
+    previewLabel: null,
+  };
+}

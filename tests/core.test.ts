@@ -4,6 +4,7 @@ import {
   detectModuleForTask,
   getDayBeforeNextClassISO,
   getTodayUniqueModules,
+  resolveDefaultScheduleDay,
 } from '../src/config/classroomData';
 import { parseTextToTasksLocally } from '../src/utils/localTaskParser';
 import { formatShortDateEs, getTomorrowUrgencyInfo } from '../src/utils/taskPriority';
@@ -736,5 +737,38 @@ describe('Salesians 1º Comercio — Módulos, urgencia real y reprogramación A
     expect(res.tasks[1].isExam).toBe(true);
     expect(res.tasks[1].dueDate).toBe('2026-12-04');
     expect(res.tasks[1].title).toBe('Examen de marketing');
+  });
+
+  it('selecciona automáticamente el próximo día lectivo cuando acaban las clases de hoy', () => {
+    // Miércoles 12:30 -> todavía en clase (Miércoles, sin vista previa)
+    const wedNoon = resolveDefaultScheduleDay(new Date('2026-12-02T12:30:00'));
+    expect(wedNoon).toMatchObject({ dayShort: 'DM', isPreview: false, previewLabel: null });
+
+    // Miércoles 16:05 -> clases terminadas -> Jueves con "Vista previa · Mañana"
+    const wedAfternoon = resolveDefaultScheduleDay(new Date('2026-12-02T16:05:00'));
+    expect(wedAfternoon).toMatchObject({
+      dayShort: 'DJ',
+      todayShort: 'DM',
+      isPreview: true,
+      previewLabel: 'Vista previa · Mañana',
+    });
+
+    // Viernes 15:00 -> Lunes con "Vista previa · Lunes"
+    const friAfternoon = resolveDefaultScheduleDay(new Date('2026-12-04T15:00:00'));
+    expect(friAfternoon).toMatchObject({
+      dayShort: 'DL',
+      todayShort: 'DV',
+      isPreview: true,
+      previewLabel: 'Vista previa · Lunes',
+    });
+
+    // Domingo 18:00 -> Lunes con "Vista previa · Mañana"
+    const sunEvening = resolveDefaultScheduleDay(new Date('2026-12-06T18:00:00'));
+    expect(sunEvening).toMatchObject({
+      dayShort: 'DL',
+      todayShort: null,
+      isPreview: true,
+      previewLabel: 'Vista previa · Mañana',
+    });
   });
 });
