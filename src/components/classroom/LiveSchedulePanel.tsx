@@ -1,4 +1,4 @@
-import { AlertTriangle, Clock, GraduationCap, MapPin, QrCode } from 'lucide-react';
+import { AlertTriangle, ChevronDown, Clock, GraduationCap, MapPin, QrCode } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import {
   SALESIANS_1_COMERCIO,
@@ -50,9 +50,9 @@ export function LiveSchedulePanel({
 
   const [selectedDayShort, setSelectedDayShort] = useState<DaySchedule['dayShort']>(defaultShort);
   const [nowHHMM, setNowHHMM] = useState<string>(() => getCurrentTimeHHMM());
+  const [showPastToday, setShowPastToday] = useState(false);
 
   const listRef = useRef<HTMLDivElement | null>(null);
-  const focusItemRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const t = window.setInterval(() => setNowHHMM(getCurrentTimeHHMM()), 30_000);
@@ -74,29 +74,23 @@ export function LiveSchedulePanel({
     ? currentDaySchedule.periods.findIndex((p, i) => i > currentIdx && p.start > nowHHMM)
     : -1;
 
-  const focusIdx = currentIdx !== -1 ? currentIdx : nextIdx;
+  // Contar clases ya terminadas hoy para ocultarlas en compacto sin cortar ninguna tarjeta
+  const pastIndices = isViewingToday
+    ? currentDaySchedule.periods
+        .map((p, i) => (p.end <= nowHHMM ? i : -1))
+        .filter((i) => i !== -1)
+    : [];
+  const hasUpcomingToday =
+    isViewingToday && pastIndices.length > 0 && pastIndices.length < currentDaySchedule.periods.length;
+  const hidePastByDefault = compact && hasUpcomingToday && !showPastToday;
 
-  // Auto-scroll limpio: alinea la clase AHORA / SIGUIENTE exactamente al inicio sin cortar la tarjeta anterior
+  // Resetear scroll al cambiar de día para empezar siempre desde la primera tarjeta completa
   useEffect(() => {
-    const container = listRef.current;
-    if (!container) return;
-    if (!compact) return;
-
-    if (!isViewingToday || focusIdx <= 0) {
-      container.scrollTo({ top: 0, behavior: 'auto' });
-      return;
+    if (listRef.current) {
+      listRef.current.scrollTo({ top: 0, behavior: 'auto' });
     }
-
-    const target = focusItemRef.current;
-    if (!target) return;
-    const raf = window.requestAnimationFrame(() => {
-      container.scrollTo({
-        top: Math.max(0, target.offsetTop),
-        behavior: 'smooth',
-      });
-    });
-    return () => window.cancelAnimationFrame(raf);
-  }, [isViewingToday, focusIdx, selectedDayShort, compact]);
+    setShowPastToday(false);
+  }, [selectedDayShort]);
 
   const activeTasks = tasks.filter((t) => !t.completed);
 
@@ -166,6 +160,25 @@ export function LiveSchedulePanel({
 
       {/* Sesiones del día con separador limpio y scroll aislado (sin cortes bajo L M X J V) */}
       <div className="border-t border-[#27272A]/80 pt-2.5">
+        {compact && hasUpcomingToday && (
+          <button
+            type="button"
+            onClick={() => setShowPastToday((v) => !v)}
+            className="mb-2 flex w-full items-center justify-between rounded-lg border border-[#27272A] bg-[#09090B] px-2.5 py-1.5 text-[11px] font-medium text-[#A1A1AA] transition hover:border-[#3F3F46] hover:text-[#FAFAFA]"
+          >
+            <span>
+              {showPastToday
+                ? 'Ocultar clases anteriores'
+                : `Ver ${pastIndices.length === 1 ? '1 clase anterior' : `${pastIndices.length} clases anteriores`}`}
+            </span>
+            <ChevronDown
+              className={`h-3.5 w-3.5 transition-transform ${showPastToday ? 'rotate-180' : ''}`}
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+          </button>
+        )}
+
         <div
           ref={listRef}
           className={`no-scrollbar relative space-y-2 ${compact ? 'max-h-[280px] overflow-y-auto pr-0.5' : ''}`}
@@ -174,6 +187,7 @@ export function LiveSchedulePanel({
           const isNow = idx === currentIdx;
           const isNext = idx === nextIdx;
           const isPast = isViewingToday && period.end <= nowHHMM;
+          if (hidePastByDefault && isPast) return null;
 
           const matchingTasks = activeTasks.filter(
             (t) => detectModuleForTask(t).id === period.moduleId
@@ -182,7 +196,6 @@ export function LiveSchedulePanel({
           return (
             <div
               key={`${selectedDayShort}-${period.moduleId}-${idx}`}
-              ref={idx === focusIdx ? focusItemRef : undefined}
               className={`rounded-xl border px-3 py-2.5 transition ${
                 isNow
                   ? 'border-[#FFFFFF] bg-[#18181B]'

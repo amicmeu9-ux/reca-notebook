@@ -417,8 +417,8 @@ export function App() {
       ) : (
         <>
           {/* ESCRITORIO (>= 768px): Dashboard 2 columnas con columna izquierda sticky */}
-          <div className="mx-auto hidden w-full max-w-[1380px] flex-1 md:grid md:grid-cols-[400px_1fr] md:items-start lg:grid-cols-[430px_1fr]">
-            <aside className="no-scrollbar sticky top-[65px] flex max-h-[calc(100dvh-65px)] flex-col gap-4 self-start overflow-y-auto border-r border-[#27272A] p-5">
+          <div className="mx-auto hidden w-full max-w-[1380px] flex-1 md:grid md:grid-cols-[400px_minmax(0,1fr)] md:items-start lg:grid-cols-[430px_minmax(0,1fr)]">
+            <aside className="no-scrollbar sticky top-[65px] flex max-h-[calc(100dvh-65px)] min-w-0 flex-col gap-4 self-start overflow-y-auto border-r border-[#27272A] p-5">
               <CapturePanel
                 compact
                 isRecording={voice.isRecording}
@@ -442,7 +442,7 @@ export function App() {
               />
             </aside>
 
-            <main className="space-y-8 p-6 lg:p-8">
+            <main className="min-w-0 space-y-8 p-6 lg:p-8">
               <TodayView
                 tasks={tasks}
                 hasDemoTasks={hasDemoTasks}
