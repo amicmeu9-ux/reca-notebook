@@ -3,17 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Reca — Anti-agenda para Salesians · 1º Comercio</title>
-  <meta
-    name="description"
-    content="Reca es la anti-agenda oscura y minimalista para 1º de Actividades Comerciales en Salesians: dicta por voz, escribe en silencio o escanea la pizarra en segundos."
-  />
+  <title>Reca — Anti-agenda · Salesians 1º Comercio</title>
+  <meta name="description" content="Anti-agenda por voz, texto y foto para Salesians 1º Comercio." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap"
-    rel="stylesheet"
-  />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg: #09090B;
@@ -31,888 +25,246 @@
       --font-display: 'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif;
       --font-mono: 'JetBrains Mono', ui-monospace, monospace;
     }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg); color: var(--text); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: var(--bg); color: var(--text); line-height: 1.5; overflow-x: hidden; }
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; cursor: pointer; }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    html {
-      background: var(--bg);
-      color: var(--text);
-      font-family: var(--font-sans);
-      -webkit-font-smoothing: antialiased;
-      -moz-osx-font-smoothing: grayscale;
-    }
-
-    body {
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.55;
-      overflow-x: hidden;
-    }
-
-    a {
-      color: inherit;
-      text-decoration: none;
-    }
-
-    button {
-      font-family: inherit;
-      cursor: pointer;
-    }
-
-    /* Header */
     .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 40;
+      position: sticky; top: 0; z-index: 40;
       border-bottom: 1px solid var(--border);
       background: rgba(9, 9, 11, 0.88);
       backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
     }
-
     .topbar-inner {
-      max-width: 1200px;
-      margin: 0 auto;
-      padding: 14px 20px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
+      max-width: 1140px; margin: 0 auto; padding: 13px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
     }
-
-    .brand-group {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .brand-name {
-      font-family: var(--font-display);
-      font-size: 19px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      color: var(--text);
-    }
-
+    .brand-group { display: flex; align-items: center; gap: 10px; }
+    .brand-name { font-family: var(--font-display); font-size: 19px; font-weight: 700; letter-spacing: -0.02em; }
     .pill-muted {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      padding: 4px 10px;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--text-secondary);
-      white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 6px;
+      border-radius: 999px; border: 1px solid var(--border); background: var(--surface);
+      padding: 4px 10px; font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary); white-space: nowrap;
     }
-
-    .nav-links {
-      display: none;
-      align-items: center;
-      gap: 24px;
-      font-size: 13px;
-      color: var(--text-secondary);
-    }
-
-    .nav-links a:hover {
-      color: var(--text);
-    }
-
-    .topbar-actions {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
+    .nav-links { display: none; align-items: center; gap: 22px; font-size: 13px; color: var(--text-secondary); }
+    .nav-links a:hover { color: var(--text); }
+    .topbar-actions { display: flex; align-items: center; gap: 8px; }
 
     .btn-primary {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      min-height: 44px;
-      padding: 0 18px;
-      border-radius: 999px;
-      border: 1px solid var(--cta-bg);
-      background: var(--cta-bg);
-      color: var(--cta-text);
-      font-size: 13px;
-      font-weight: 600;
-      transition: background 0.15s ease, transform 0.12s ease;
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      min-height: 44px; padding: 0 18px; border-radius: 999px;
+      border: 1px solid var(--cta-bg); background: var(--cta-bg); color: var(--cta-text);
+      font-size: 13px; font-weight: 600; transition: background 0.15s ease, transform 0.12s ease;
     }
-
-    .btn-primary:hover {
-      background: #E4E4E7;
-    }
-
-    .btn-primary:active {
-      transform: scale(0.98);
-    }
-
-    .btn-primary.sm {
-      min-height: 36px;
-      padding: 0 14px;
-      font-size: 12px;
-    }
+    .btn-primary:hover { background: #E4E4E7; }
+    .btn-primary:active { transform: scale(0.98); }
+    .btn-primary.sm { min-height: 35px; padding: 0 14px; font-size: 12px; }
 
     .btn-secondary {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      min-height: 44px;
-      padding: 0 18px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      font-size: 13px;
-      font-weight: 500;
-      transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      min-height: 44px; padding: 0 18px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      font-size: 13px; font-weight: 500; transition: border-color 0.15s ease, background 0.15s ease;
     }
+    .btn-secondary:hover { border-color: var(--border-hover); background: var(--surface-elevated); }
+    .btn-secondary.sm { min-height: 35px; padding: 0 14px; font-size: 12px; }
 
-    .btn-secondary:hover {
-      border-color: var(--border-hover);
-      background: var(--surface-elevated);
-    }
-
-    .btn-secondary:active {
-      transform: scale(0.98);
-    }
-
-    .btn-secondary.sm {
-      min-height: 36px;
-      padding: 0 14px;
-      font-size: 12px;
-    }
-
-    /* Container */
-    .container {
-      max-width: 1200px;
-      margin: 0 auto;
-      padding: 0 20px;
-    }
-
-    section {
-      padding: 64px 0;
-      border-bottom: 1px solid var(--border);
-    }
-
-    section:last-of-type {
-      border-bottom: none;
-    }
+    .container { max-width: 1140px; margin: 0 auto; padding: 0 20px; }
+    section { padding: 52px 0; border-bottom: 1px solid var(--border); }
+    section:last-of-type { border-bottom: none; }
 
     .section-kicker {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.12em;
-      color: var(--text-secondary);
-      margin-bottom: 10px;
+      font-family: var(--font-mono); font-size: 11px; text-transform: uppercase;
+      letter-spacing: 0.12em; color: var(--text-secondary); margin-bottom: 8px;
     }
-
     .section-title {
-      font-family: var(--font-display);
-      font-size: clamp(26px, 4vw, 38px);
-      font-weight: 700;
-      letter-spacing: -0.03em;
-      line-height: 1.12;
-      color: var(--text);
+      font-family: var(--font-display); font-size: clamp(24px, 3.6vw, 34px);
+      font-weight: 700; letter-spacing: -0.03em; line-height: 1.12;
     }
 
-    .section-desc {
-      margin-top: 12px;
-      max-width: 620px;
-      font-size: 15px;
-      color: var(--text-secondary);
-    }
-
-    /* Hero */
-    .hero {
-      padding: 48px 0 64px;
-    }
-
-    .hero-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 36px;
-      align-items: center;
-    }
-
+    .hero { padding: 44px 0 56px; }
+    .hero-grid { display: grid; grid-template-columns: 1fr; gap: 32px; align-items: center; }
     .hero-title {
-      margin-top: 16px;
-      font-family: var(--font-display);
-      font-size: clamp(34px, 5.2vw, 56px);
-      font-weight: 700;
-      letter-spacing: -0.04em;
-      line-height: 1.05;
-      color: var(--text);
+      margin-top: 14px; font-family: var(--font-display);
+      font-size: clamp(34px, 5vw, 54px); font-weight: 700;
+      letter-spacing: -0.04em; line-height: 1.05;
     }
-
-    .hero-sub {
-      margin-top: 16px;
-      max-width: 520px;
-      font-size: 16px;
-      color: var(--text-secondary);
-      line-height: 1.6;
-    }
-
-    .hero-cta-row {
-      margin-top: 24px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-
+    .hero-sub { margin-top: 12px; font-size: 16px; color: var(--text-secondary); max-width: 440px; }
+    .hero-cta-row { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 10px; }
     .hero-ticker {
-      margin-top: 24px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      border-radius: 14px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      padding: 12px 14px;
-      transition: border-color 0.15s ease;
+      margin-top: 20px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      border-radius: 12px; border: 1px solid var(--border); background: var(--surface); padding: 10px 14px;
     }
+    .ticker-text { font-size: 12.5px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ticker-meta { flex-shrink: 0; font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary); }
 
-    .hero-ticker:hover {
-      border-color: var(--border-hover);
-    }
-
-    .ticker-text {
-      font-size: 13px;
-      color: var(--text);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .ticker-meta {
-      flex-shrink: 0;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--text-secondary);
-    }
-
-    /* Authentic Reca App Preview Mockup */
     .app-frame {
-      border-radius: 20px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      overflow: hidden;
-      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.65);
+      border-radius: 20px; border: 1px solid var(--border); background: var(--bg);
+      overflow: hidden; box-shadow: 0 24px 80px rgba(0, 0, 0, 0.65);
     }
-
     .app-frame-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 12px 16px;
-      border-bottom: 1px solid var(--border);
-      background: var(--surface);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 11px 15px; border-bottom: 1px solid var(--border); background: var(--surface);
     }
+    .app-frame-body { padding: 14px; display: grid; gap: 12px; }
 
-    .app-frame-body {
-      padding: 16px;
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 14px;
-    }
-
-    .card {
-      border-radius: 16px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      padding: 16px;
-    }
-
-    .card-coral {
-      border-color: rgba(255, 69, 69, 0.5);
-      background: rgba(255, 69, 69, 0.05);
-    }
+    .card { border-radius: 16px; border: 1px solid var(--border); background: var(--surface); padding: 16px; }
+    .card-coral { border-color: rgba(255, 69, 69, 0.5); background: rgba(255, 69, 69, 0.05); }
 
     .badge-coral {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 69, 69, 0.45);
-      background: rgba(255, 69, 69, 0.12);
-      color: var(--coral);
-      padding: 3px 9px;
-      font-size: 11px;
-      font-weight: 500;
-      margin-bottom: 8px;
+      display: inline-flex; align-items: center; gap: 6px;
+      border-radius: 999px; border: 1px solid rgba(255, 69, 69, 0.45);
+      background: rgba(255, 69, 69, 0.12); color: var(--coral);
+      padding: 2px 9px; font-size: 11px; font-weight: 500; margin-bottom: 8px;
     }
-
-    .task-title {
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--text);
-      letter-spacing: -0.01em;
-    }
-
-    .task-title.done {
-      color: var(--text-secondary);
-      text-decoration: line-through;
-    }
-
-    .task-meta {
-      margin-top: 8px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      font-size: 11px;
-      color: var(--text-secondary);
-    }
-
+    .task-title { font-size: 14px; font-weight: 600; color: var(--text); letter-spacing: -0.01em; }
+    .task-title.done { color: var(--text-secondary); text-decoration: line-through; }
+    .task-meta { margin-top: 7px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 11px; color: var(--text-secondary); }
     .mod-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      padding: 3px 9px;
-      font-size: 11px;
-      font-weight: 500;
-      color: var(--text);
+      display: inline-flex; align-items: center; gap: 6px;
+      border-radius: 999px; border: 1px solid var(--border); background: var(--bg);
+      padding: 2px 9px; font-size: 11px; font-weight: 500; color: var(--text);
     }
-
-    .mod-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      flex-shrink: 0;
-    }
-
+    .mod-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
     .exam-tag {
-      border-radius: 5px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      padding: 2px 6px;
-      font-family: var(--font-mono);
-      font-size: 10px;
-      text-transform: uppercase;
-      color: var(--text);
+      border-radius: 5px; border: 1px solid var(--border); background: var(--bg);
+      padding: 2px 6px; font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; color: var(--text);
     }
-
-    .due-mono {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--text-secondary);
-    }
-
-    .task-actions {
-      margin-top: 10px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
+    .due-mono { display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary); }
+    .task-actions { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
     .state-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      height: 28px;
-      padding: 0 10px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: transparent;
-      color: var(--text-secondary);
-      font-size: 11px;
-      font-weight: 500;
-      transition: all 0.14s ease;
+      display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px;
+      border-radius: 8px; border: 1px solid var(--border); background: transparent;
+      color: var(--text-secondary); font-size: 11px; font-weight: 500; transition: all 0.14s ease;
     }
+    .state-btn:hover { border-color: var(--border-hover); color: var(--text); }
+    .state-btn.active-done { border-color: var(--cta-bg); background: var(--cta-bg); color: var(--cta-text); }
+    .state-btn.active-soft { border-color: var(--text); background: var(--border); color: var(--text); }
 
-    .state-btn:hover {
-      border-color: var(--border-hover);
-      color: var(--text);
-    }
-
-    .state-btn.active-done {
-      border-color: var(--cta-bg);
-      background: var(--cta-bg);
-      color: var(--cta-text);
-    }
-
-    .state-btn.active-soft {
-      border-color: var(--text);
-      background: var(--border);
-      color: var(--text);
-    }
-
-    /* Bento Grid */
-    .grid-3 {
-      margin-top: 28px;
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 16px;
-    }
-
-    .grid-2 {
-      margin-top: 28px;
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 16px;
-    }
+    .grid-3 { margin-top: 22px; display: grid; grid-template-columns: 1fr; gap: 14px; }
+    .grid-2 { margin-top: 22px; display: grid; grid-template-columns: 1fr; gap: 14px; }
 
     .feature-icon {
-      width: 36px;
-      height: 36px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--text);
-      margin-bottom: 14px;
+      width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--border);
+      background: var(--bg); display: flex; align-items: center; justify-content: center;
+      color: var(--text); margin-bottom: 12px;
     }
+    .feature-title { font-family: var(--font-display); font-size: 15px; font-weight: 600; color: var(--text); }
+    .feature-body { margin-top: 4px; font-size: 13px; color: var(--text-secondary); }
 
-    .feature-title {
-      font-family: var(--font-display);
-      font-size: 16px;
-      font-weight: 600;
-      color: var(--text);
-    }
-
-    .feature-body {
-      margin-top: 6px;
-      font-size: 13.5px;
-      color: var(--text-secondary);
-      line-height: 1.55;
-    }
-
-    /* Interactive Schedule Widget */
-    .day-tabs {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 6px;
-      margin: 12px 0;
-    }
-
+    .day-tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 12px 0; }
     .day-tab {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      min-height: 40px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text-secondary);
-      font-size: 12px;
-      font-weight: 600;
-      transition: all 0.14s ease;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      min-height: 38px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text-secondary); font-size: 12px; font-weight: 600;
     }
+    .day-tab span:last-child { font-family: var(--font-mono); font-size: 10px; opacity: 0.7; }
+    .day-tab.active { border-color: var(--cta-bg); background: var(--cta-bg); color: var(--cta-text); }
 
-    .day-tab span:last-child {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      opacity: 0.7;
-    }
-
-    .day-tab.active {
-      border-color: var(--cta-bg);
-      background: var(--cta-bg);
-      color: var(--cta-text);
-    }
-
-    .period-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      border-top: 1px solid var(--border);
-      padding-top: 10px;
-    }
-
+    .period-list { display: flex; flex-direction: column; gap: 7px; border-top: 1px solid var(--border); padding-top: 10px; }
     .period-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      padding: 10px 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      border-radius: 11px; border: 1px solid var(--border); background: var(--bg); padding: 9px 12px;
     }
+    .period-item.now { border-color: var(--cta-bg); background: var(--surface-elevated); }
+    .period-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .period-code { font-size: 12.5px; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 6px; }
+    .period-sub { font-size: 11px; color: var(--text-secondary); }
+    .tag-now { border-radius: 4px; background: var(--cta-bg); color: var(--cta-text); padding: 1px 6px; font-family: var(--font-mono); font-size: 9px; font-weight: 600; text-transform: uppercase; }
+    .tag-next { border-radius: 4px; border: 1px solid var(--border); background: var(--surface); color: var(--text); padding: 1px 6px; font-family: var(--font-mono); font-size: 9px; text-transform: uppercase; }
 
-    .period-item.now {
-      border-color: var(--cta-bg);
-      background: var(--surface-elevated);
-    }
-
-    .period-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-    }
-
-    .period-code {
-      font-size: 12.5px;
-      font-weight: 600;
-      color: var(--text);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .period-sub {
-      font-size: 11px;
-      color: var(--text-secondary);
-    }
-
-    .tag-now {
-      border-radius: 4px;
-      background: var(--cta-bg);
-      color: var(--cta-text);
-      padding: 1px 6px;
-      font-family: var(--font-mono);
-      font-size: 9px;
-      font-weight: 600;
-      text-transform: uppercase;
-    }
-
-    .tag-next {
-      border-radius: 4px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      padding: 1px 6px;
-      font-family: var(--font-mono);
-      font-size: 9px;
-      font-weight: 500;
-      text-transform: uppercase;
-    }
-
-    /* Live Interactive Sandbox (#prova) */
-    .sandbox-shell {
-      margin-top: 28px;
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 20px;
-      align-items: start;
-    }
-
-    .mic-stage {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 16px 0;
-    }
-
-    .mic-wrap {
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
+    .sandbox-shell { margin-top: 22px; display: grid; grid-template-columns: 1fr; gap: 16px; align-items: start; }
+    .mic-stage { display: flex; flex-direction: column; align-items: center; padding: 14px 0; }
+    .mic-wrap { position: relative; display: flex; align-items: center; justify-content: center; }
     .mic-ring {
-      position: absolute;
-      width: 96px;
-      height: 96px;
-      border-radius: 50%;
-      border: 1px solid rgba(255, 69, 69, 0.35);
-      background: rgba(255, 69, 69, 0.05);
+      position: absolute; width: 92px; height: 92px; border-radius: 50%;
+      border: 1px solid rgba(255, 69, 69, 0.35); background: rgba(255, 69, 69, 0.05);
       transition: transform 0.2s ease, background 0.2s ease;
     }
-
-    .mic-wrap.recording .mic-ring {
-      transform: scale(1.22);
-      background: rgba(255, 69, 69, 0.22);
-    }
-
+    .mic-wrap.recording .mic-ring { transform: scale(1.22); background: rgba(255, 69, 69, 0.22); }
     .mic-btn {
-      position: relative;
-      width: 76px;
-      height: 76px;
-      border-radius: 50%;
-      border: 1px solid rgba(255, 69, 69, 0.6);
-      background: var(--surface);
-      color: var(--text);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: all 0.16s ease;
+      position: relative; width: 72px; height: 72px; border-radius: 50%;
+      border: 1px solid rgba(255, 69, 69, 0.6); background: var(--surface); color: var(--text);
+      display: flex; align-items: center; justify-content: center; transition: all 0.16s ease;
     }
-
-    .mic-btn:hover,
-    .mic-wrap.recording .mic-btn {
-      background: var(--coral);
-      border-color: var(--coral);
-      color: #FFFFFF;
+    .mic-btn:hover, .mic-wrap.recording .mic-btn {
+      background: var(--coral); border-color: var(--coral); color: #FFFFFF;
       box-shadow: 0 0 28px rgba(255, 69, 69, 0.45);
     }
-
-    .mic-status {
-      margin-top: 14px;
-      font-family: var(--font-mono);
-      font-size: 12px;
-      color: var(--text-secondary);
-    }
+    .mic-status { margin-top: 12px; font-family: var(--font-mono); font-size: 11.5px; color: var(--text-secondary); }
 
     .silent-form {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      border-radius: 14px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      padding: 5px;
-      margin-top: 10px;
+      display: flex; align-items: center; gap: 6px; border-radius: 13px;
+      border: 1px solid var(--border); background: var(--bg); padding: 5px; margin-top: 8px;
     }
-
-    .silent-form:focus-within {
-      border-color: var(--cta-bg);
-    }
-
+    .silent-form:focus-within { border-color: var(--cta-bg); }
     .silent-input {
-      flex: 1;
-      min-width: 0;
-      min-height: 40px;
-      background: transparent;
-      border: none;
-      color: var(--text);
-      font-size: 14px;
-      padding: 0 10px;
-      outline: none;
+      flex: 1; min-width: 0; min-height: 38px; background: transparent; border: none;
+      color: var(--text); font-size: 13.5px; padding: 0 10px; outline: none;
     }
-
-    .silent-input::placeholder {
-      color: rgba(161, 161, 170, 0.65);
-    }
-
+    .silent-input::placeholder { color: rgba(161, 161, 170, 0.65); }
     .send-btn {
-      width: 40px;
-      height: 40px;
-      flex-shrink: 0;
-      border-radius: 10px;
-      border: 1px solid var(--cta-bg);
-      background: var(--cta-bg);
-      color: var(--cta-text);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: background 0.14s ease, transform 0.12s ease;
+      width: 38px; height: 38px; flex-shrink: 0; border-radius: 9px;
+      border: 1px solid var(--cta-bg); background: var(--cta-bg); color: var(--cta-text);
+      display: flex; align-items: center; justify-content: center;
     }
-
-    .send-btn:hover {
-      background: #E4E4E7;
-    }
-
-    .send-btn:active {
-      transform: scale(0.95);
-    }
-
-    .chips-row {
-      margin-top: 12px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
+    .chips-row { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
     .sample-chip {
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text-secondary);
-      padding: 6px 11px;
-      font-size: 11.5px;
-      text-align: left;
-      transition: all 0.14s ease;
+      border-radius: 999px; border: 1px solid var(--border); background: var(--bg);
+      color: var(--text-secondary); padding: 5px 10px; font-size: 11px; text-align: left;
     }
+    .sample-chip:hover { border-color: var(--border-hover); color: var(--text); }
 
-    .sample-chip:hover {
-      border-color: var(--border-hover);
-      color: var(--text);
-    }
-
-    .sandbox-list {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .sandbox-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 12px;
-    }
-
+    .sandbox-list { display: flex; flex-direction: column; gap: 10px; }
+    .sandbox-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
     .icon-btn {
-      width: 28px;
-      height: 28px;
-      border-radius: 8px;
-      border: none;
-      background: transparent;
-      color: var(--text-secondary);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      transition: all 0.14s ease;
+      width: 28px; height: 28px; border-radius: 8px; border: none; background: transparent;
+      color: var(--text-secondary); display: inline-flex; align-items: center; justify-content: center;
     }
-
-    .icon-btn:hover {
-      background: var(--bg);
-      color: var(--text);
-    }
+    .icon-btn:hover { background: var(--bg); color: var(--text); }
 
     .toast-bar {
-      position: fixed;
-      left: 50%;
-      bottom: 22px;
-      transform: translateX(-50%) translateY(20px);
-      opacity: 0;
-      pointer-events: none;
-      z-index: 60;
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      padding: 10px 16px;
-      font-size: 12.5px;
-      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65);
-      transition: opacity 0.2s ease, transform 0.2s ease;
-      max-width: calc(100vw - 32px);
+      position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%) translateY(20px);
+      opacity: 0; pointer-events: none; z-index: 60;
+      display: inline-flex; align-items: center; gap: 8px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      padding: 9px 16px; font-size: 12px; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65);
+      transition: opacity 0.2s ease, transform 0.2s ease; max-width: calc(100vw - 32px);
     }
+    .toast-bar.visible { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
 
-    .toast-bar.visible {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-      pointer-events: auto;
-    }
-
-    /* Access / Trial card */
     .access-card {
-      border-radius: 20px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      padding: 28px;
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 24px;
-      align-items: center;
+      border-radius: 20px; border: 1px solid var(--border); background: var(--surface);
+      padding: 24px; display: grid; grid-template-columns: 1fr; gap: 22px; align-items: center;
     }
-
-    .check-list {
-      margin-top: 16px;
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .check-list li {
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-      font-size: 13.5px;
-      color: var(--text-secondary);
-    }
-
-    .check-list svg {
-      flex-shrink: 0;
-      margin-top: 2px;
-      color: var(--text);
-    }
+    .check-list { margin-top: 14px; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .check-list li { display: flex; align-items: center; gap: 9px; font-size: 13.5px; color: var(--text-secondary); }
+    .check-list svg { flex-shrink: 0; color: var(--text); }
 
     .qr-preview-box {
-      border-radius: 16px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
+      border-radius: 16px; border: 1px solid var(--border); background: var(--bg);
+      padding: 18px; display: flex; flex-direction: column; gap: 12px;
     }
+    .code-6 { font-family: var(--font-mono); font-size: 28px; font-weight: 600; letter-spacing: 0.2em; }
+    .progress-track { height: 4px; border-radius: 999px; background: var(--border); overflow: hidden; }
+    .progress-fill { height: 100%; width: 68%; background: var(--text); border-radius: 999px; transition: width 1s linear; }
 
-    .code-6 {
-      font-family: var(--font-mono);
-      font-size: 28px;
-      font-weight: 600;
-      letter-spacing: 0.2em;
-      color: var(--text);
-    }
-
-    .progress-track {
-      height: 4px;
-      border-radius: 999px;
-      background: var(--border);
-      overflow: hidden;
-    }
-
-    .progress-fill {
-      height: 100%;
-      width: 68%;
-      background: var(--text);
-      border-radius: 999px;
-      transition: width 1s linear;
-    }
-
-    footer {
-      border-top: 1px solid var(--border);
-      padding: 28px 0 40px;
-      font-size: 12px;
-      color: var(--text-muted);
-    }
-
-    .footer-inner {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
+    footer { border-top: 1px solid var(--border); padding: 24px 0 32px; font-size: 12px; color: var(--text-muted); }
+    .footer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 
     @media (min-width: 768px) {
-      .nav-links {
-        display: flex;
-      }
-
-      .hero-grid {
-        grid-template-columns: 1.05fr 0.95fr;
-        gap: 44px;
-      }
-
-      .grid-3 {
-        grid-template-columns: repeat(3, 1fr);
-      }
-
-      .grid-2 {
-        grid-template-columns: repeat(2, 1fr);
-      }
-
-      .sandbox-shell {
-        grid-template-columns: 390px 1fr;
-      }
-
-      .access-card {
-        grid-template-columns: 1.25fr 0.75fr;
-        padding: 36px;
-      }
+      .nav-links { display: flex; }
+      .hero-grid { grid-template-columns: 1.05fr 0.95fr; gap: 40px; }
+      .grid-3 { grid-template-columns: repeat(3, 1fr); }
+      .grid-2 { grid-template-columns: repeat(2, 1fr); }
+      .sandbox-shell { grid-template-columns: 370px 1fr; }
+      .access-card { grid-template-columns: 1.25fr 0.75fr; padding: 32px; }
     }
   </style>
 </head>
 <body>
-  <!-- Cabecera fija idéntica a la app -->
   <header class="topbar">
     <div class="topbar-inner">
       <a href="#inici" class="brand-group">
@@ -921,75 +273,45 @@
       </a>
 
       <nav class="nav-links" aria-label="Navegación principal">
-        <a href="#problema">Anti-agenda</a>
-        <a href="#funciones">Funciones</a>
-        <a href="#prova">Prueba en vivo</a>
-        <a href="#acceso">Acceso clase</a>
+        <a href="#claves">Claves</a>
+        <a href="#horario">Horario</a>
+        <a href="#prova">Prueba</a>
+        <a href="#acceso">Acceso</a>
       </nav>
 
       <div class="topbar-actions">
-        <a href="slides.html" class="btn-secondary sm">Diapositivas</a>
-        <a
-          href="https://reca-app-production.up.railway.app/"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="btn-primary sm"
-        >
+        <a href="slides.html" class="btn-secondary sm">Slides</a>
+        <a href="https://reca-app-production.up.railway.app/" target="_blank" rel="noopener noreferrer" class="btn-primary sm">
           Abrir app
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M7 17 17 7" /><path d="M7 7h10v10" />
-          </svg>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
         </a>
       </div>
     </div>
   </header>
 
   <main>
-    <!-- HERO -->
     <section id="inici" class="hero">
       <div class="container hero-grid">
         <div>
-          <span class="pill-muted">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><line x1="12" x2="12" y1="19" y2="22" />
-            </svg>
-            Anti-agenda por voz, texto y foto
-          </span>
-
-          <h1 class="hero-title">Habla 3 segundos.<br />Tu semana ordenada.</h1>
-
-          <p class="hero-sub">
-            Diseñada para el ritmo real de <strong>1º de Actividades Comerciales</strong> en Salesians.
-            Sin formularios largos, sin monedas infantiles ni listas rojas que agobian: dicta, escribe en silencio en clase o haz foto a la pizarra.
-          </p>
+          <span class="pill-muted">Anti-agenda · 1º Comercio</span>
+          <h1 class="hero-title">Habla 3 segundos.<br />Semana ordenada.</h1>
+          <p class="hero-sub">Voz, texto silencioso o foto a la pizarra. Sin formularios.</p>
 
           <div class="hero-cta-row">
             <a href="#prova" class="btn-primary">
-              Probar ahora en vivo
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
-              </svg>
+              Probar ahora
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
             </a>
-            <a
-              href="https://reca-app-production.up.railway.app/"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="btn-secondary"
-            >
-              Abrir Reca
-            </a>
+            <a href="https://reca-app-production.up.railway.app/" target="_blank" rel="noopener noreferrer" class="btn-secondary">Abrir Reca</a>
           </div>
 
-          <a href="#prova" class="hero-ticker" title="Ir a la prueba interactiva">
-            <span class="ticker-text" id="hero-ticker-phrase">
-              «Acabar lo de inglés de ayer y el viernes examen marketing»
-            </span>
-            <span class="ticker-meta" id="hero-ticker-meta">2 tarjetas · Inglés + Marketing</span>
+          <a href="#prova" class="hero-ticker">
+            <span class="ticker-text" id="hero-ticker-phrase">«Inglés de ayer y el viernes examen marketing»</span>
+            <span class="ticker-meta" id="hero-ticker-meta">2 tarjetas</span>
           </a>
         </div>
 
-        <!-- Maqueta fiel a la interfaz oscura real de Reca -->
-        <div class="app-frame" aria-label="Vista previa interactiva de Reca">
+        <div class="app-frame" aria-label="Vista previa de Reca">
           <div class="app-frame-bar">
             <div style="display:flex;align-items:center;gap:8px;">
               <span class="brand-name" style="font-size:15px;">Reca</span>
@@ -999,12 +321,9 @@
           </div>
 
           <div class="app-frame-body">
-            <!-- Tarjeta Examen mañana con alerta coral exclusiva -->
             <article class="card card-coral">
               <div class="badge-coral">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" /><path d="M12 9v4" /><path d="M12 17h.01" />
-                </svg>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
                 <span>Mañana a primera hora</span>
               </div>
               <div class="task-title">Examen de Marketing</div>
@@ -1015,11 +334,10 @@
               </div>
               <div class="task-actions">
                 <span class="state-btn">Hecho</span>
-                <span class="state-btn" title="Oculta el aviso de hoy sin mover la fecha oficial del examen">Paso hoy (fecha protegida)</span>
+                <span class="state-btn">Paso hoy</span>
               </div>
             </article>
 
-            <!-- Tarjeta normal con estados reales -->
             <article class="card">
               <div class="task-title">Ejercicios de Inglés</div>
               <div class="task-meta">
@@ -1033,18 +351,13 @@
               </div>
             </article>
 
-            <!-- Mini barra de captura universal -->
-            <div style="display:flex;align-items:center;gap:8px;border-radius:14px;border:1px solid var(--border);background:var(--surface);padding:8px 10px;">
-              <span style="width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,69,69,0.6);background:rgba(255,69,69,0.12);color:var(--coral);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-                </svg>
+            <div style="display:flex;align-items:center;gap:8px;border-radius:13px;border:1px solid var(--border);background:var(--surface);padding:7px 10px;">
+              <span style="width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,69,69,0.6);background:rgba(255,69,69,0.12);color:var(--coral);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
               </span>
-              <span style="font-size:12.5px;color:var(--text-secondary);flex:1;">Escribe en silencio o dicta...</span>
+              <span style="font-size:12.5px;color:var(--text-secondary);flex:1;">Escribe en silencio...</span>
               <span style="width:28px;height:28px;border-radius:8px;background:var(--cta-bg);color:var(--cta-text);display:inline-flex;align-items:center;justify-content:center;">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="m5 12 7-7 7 7" /><path d="M12 19V5" />
-                </svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg>
               </span>
             </div>
           </div>
@@ -1052,123 +365,87 @@
       </div>
     </section>
 
-    <!-- POR QUÉ ANTI-AGENDA -->
-    <section id="problema">
+    <section id="claves">
       <div class="container">
-        <p class="section-kicker">01 · Filosofía anti-agenda</p>
-        <h2 class="section-title">Si apuntar una tarea da pereza, la tarea no se apunta.</h2>
-        <p class="section-desc">
-          Las agendas clásicas fallan en clase porque piden título, fecha, hora y carpeta cada vez. Reca elimina la fricción y se adapta a cómo estudiamos de verdad.
-        </p>
+        <p class="section-kicker">01 · Claves</p>
+        <h2 class="section-title">Sin pereza. Sin culpa.</h2>
 
         <div class="grid-3">
           <div class="card">
             <div class="feature-icon">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><line x1="12" x2="12" y1="19" y2="22" />
-              </svg>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
             </div>
             <h3 class="feature-title">Cero formularios</h3>
-            <p class="feature-body">
-              Suelta varias cosas mezcladas por voz, escríbelas en 1 línea sin hacer ruido en clase o sube una foto de la pizarra. La IA las separa y limpia los títulos sola.
-            </p>
+            <p class="feature-body">Dicta, escribe 1 línea o fotografía la pizarra.</p>
           </div>
 
           <div class="card">
             <div class="feature-icon">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="10" /><path d="m9 12 2 2 4-4" />
-              </svg>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
             </div>
-            <h3 class="feature-title">Estados reales, sin culpa</h3>
-            <p class="feature-body">
-              Adiós a las listas rojas de retrasos. Marca <strong>Hecho</strong>, <strong>A medias</strong> (reprograma justo antes de la próxima clase de ese módulo) o <strong>Paso hoy</strong> sin tocar jamás la fecha de un examen.
-            </p>
+            <h3 class="feature-title">Estados reales</h3>
+            <p class="feature-body">Hecho, A medias y Paso hoy. Exámenes protegidos.</p>
           </div>
 
           <div class="card">
             <div class="feature-icon">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect width="18" height="18" x="3" y="4" rx="2" /><line x1="16" x2="16" y1="2" y2="6" /><line x1="8" x2="8" y1="2" y2="6" /><line x1="3" x2="21" y1="10" y2="10" />
-              </svg>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
             </div>
-            <h3 class="feature-title">Hecha para 1º Comercio</h3>
-            <p class="feature-body">
-              Reconoce automáticamente los módulos reales de Salesians (Marketing, Inglés, Compras, Almacén, Atención Cliente, Escaparatismo, Catalán, IPO…) y su horario real.
-            </p>
+            <h3 class="feature-title">1º Comercio real</h3>
+            <p class="feature-body">Detecta tus módulos y tu horario de Salesians.</p>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- FUNCIONES + HORARIO EN VIVO INTERACTIVO -->
-    <section id="funciones">
+    <section id="horario">
       <div class="container">
-        <p class="section-kicker">02 · Producto real en clase</p>
-        <h2 class="section-title">Un panel en ordenador. Tres pestañas en tu móvil.</h2>
-        <p class="section-desc">
-          En escritorio ves captura y horario fijos a la izquierda mientras gestionas tus tareas a la derecha. En móvil cambias con el pulgar entre Hoy, Capturar y Todo.
-        </p>
+        <p class="section-kicker">02 · En clase</p>
+        <h2 class="section-title">Horario en vivo y 1 toque.</h2>
 
         <div class="grid-2" style="align-items:start;">
-          <!-- Horario interactivo real de Salesians 1º Comercio -->
           <div class="card">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:12px;border-bottom:1px solid var(--border);">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:10px;border-bottom:1px solid var(--border);">
               <div>
                 <div style="font-family:var(--font-display);font-size:14px;font-weight:600;">Horario en vivo</div>
-                <div style="font-size:12px;color:var(--text-secondary);margin-top:2px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                  <span id="sched-day-label">Salesians · 1º Comercio · Jueves</span>
+                <div style="font-size:11.5px;color:var(--text-secondary);margin-top:2px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <span id="sched-day-label">Salesians · Jueves</span>
                   <span id="sched-preview-badge" class="pill-muted" style="font-size:10px;padding:1px 7px;display:none;">Vista previa · Mañana</span>
                 </div>
               </div>
               <span class="pill-muted">Aula Comercio</span>
             </div>
-
             <div class="day-tabs" id="sched-tabs"></div>
             <div class="period-list" id="sched-list"></div>
           </div>
 
-          <!-- Bloques de funciones clave -->
-          <div style="display:flex;flex-direction:column;gap:14px;">
+          <div style="display:flex;flex-direction:column;gap:12px;">
             <div class="card">
-              <h3 class="feature-title">Cambio de fecha y asignatura en 1 toque</h3>
-              <p class="feature-body">
-                Toca el nombre del módulo o la fecha en cualquier tarjeta para reasignar al instante (Hoy, Mañana, Próxima clase o calendario), sin abrir ventanas pesadas.
-              </p>
+              <h3 class="feature-title">Módulo y fecha en 1 toque</h3>
+              <p class="feature-body">Hoy, Mañana, Próxima clase o calendario al instante.</p>
             </div>
-
             <div class="card">
-              <h3 class="feature-title">Compartir al grupo de WhatsApp y exportar .ics</h3>
-              <p class="feature-body">
-                Cada tarjeta incluye un botón discreto para copiar o enviar el examen/entrega limpio al WhatsApp de clase, además de exportación directa a Apple Calendar y Google Calendar (.ics).
-              </p>
+              <h3 class="feature-title">WhatsApp y calendario .ics</h3>
+              <p class="feature-body">Pasa entregas al grupo o expórtalas a tu móvil.</p>
             </div>
-
             <div class="card">
-              <h3 class="feature-title">Preparada para 25 móviles a la vez en el aula</h3>
-              <p class="feature-body">
-                Compatible con iPhone (Safari audio/mp4) y Android (Chrome audio/webm), instalable en pantalla de inicio como PWA, con tareas 100% privadas por dispositivo y respaldo local instantáneo si Gemini limita peticiones.
-              </p>
+              <h3 class="feature-title">iPhone, Android y 25 a la vez</h3>
+              <p class="feature-body">Instalable como app, datos privados y respaldo local.</p>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- PRUEBA INTERACTIVA EN VIVO (#prova) -->
     <section id="prova">
       <div class="container">
-        <p class="section-kicker">03 · Prueba en directo</p>
-        <h2 class="section-title">Pruébalo ahora mismo en 3 segundos.</h2>
-        <p class="section-desc">
-          Dicta por el micrófono, escribe una frase o pulsa uno de los ejemplos de clase. Mira cómo separa tareas, asigna el módulo de 1º Comercio y protege los exámenes.
-        </p>
+        <p class="section-kicker">03 · En directo</p>
+        <h2 class="section-title">Pruébalo ahora.</h2>
 
         <div class="sandbox-shell">
-          <!-- Panel izquierdo: Capturar -->
           <div class="card">
             <div style="display:flex;align-items:center;justify-content:space-between;">
-              <span style="font-family:var(--font-display);font-size:16px;font-weight:600;">Capturar</span>
+              <span style="font-family:var(--font-display);font-size:15px;font-weight:600;">Capturar</span>
               <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-secondary);">Voz · Texto</span>
             </div>
 
@@ -1176,129 +453,75 @@
               <div class="mic-wrap" id="sandbox-mic-wrap">
                 <span class="mic-ring" aria-hidden="true"></span>
                 <button type="button" class="mic-btn" id="sandbox-mic-btn" aria-label="Pulsar para hablar">
-                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><line x1="12" x2="12" y1="19" y2="22" />
-                  </svg>
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
                 </button>
               </div>
               <p class="mic-status" id="sandbox-mic-status">Pulsa para hablar</p>
             </div>
 
             <form class="silent-form" id="sandbox-form">
-              <input
-                type="text"
-                id="sandbox-input"
-                class="silent-input"
-                placeholder="Escribe en silencio..."
-                autocomplete="off"
-              />
+              <input type="text" id="sandbox-input" class="silent-input" placeholder="Escribe en silencio..." autocomplete="off" />
               <button type="submit" class="send-btn" aria-label="Crear tarea">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="m5 12 7-7 7 7" /><path d="M12 19V5" />
-                </svg>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg>
               </button>
             </form>
 
             <div class="chips-row">
-              <button type="button" class="sample-chip" data-sample="Acabar lo de inglés de ayer y el viernes examen marketing">
-                «Acabar lo de inglés de ayer y el viernes examen marketing»
-              </button>
-              <button type="button" class="sample-chip" data-sample="Mañana a las 08:30 entregar presupuesto de compras">
-                «Mañana a las 08:30 entregar presupuesto de compras»
-              </button>
-              <button type="button" class="sample-chip" data-sample="Repasar escaparatismo el jueves y comprar libreta hoy">
-                «Repasar escaparatismo el jueves y comprar libreta hoy»
-              </button>
+              <button type="button" class="sample-chip" data-sample="Acabar lo de inglés de ayer y el viernes examen marketing">Inglés + examen marketing</button>
+              <button type="button" class="sample-chip" data-sample="Mañana a las 08:30 entregar presupuesto de compras">Compras mañana 08:30</button>
+              <button type="button" class="sample-chip" data-sample="Repasar escaparatismo el jueves y comprar libreta hoy">Escaparatismo + personal</button>
             </div>
           </div>
 
-          <!-- Panel derecho: Resultado en tarjetas Reca reales -->
           <div class="card">
             <div class="sandbox-header">
-              <div>
-                <div style="font-family:var(--font-display);font-size:18px;font-weight:600;">Hoy</div>
-                <div style="font-size:12px;color:var(--text-secondary);">Tarjetas interactivas en tiempo real</div>
-              </div>
+              <div style="font-family:var(--font-display);font-size:17px;font-weight:600;">Hoy</div>
               <span class="pill-muted" id="sandbox-count">2 activas</span>
             </div>
-
             <div class="sandbox-list" id="sandbox-list"></div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ACCESO CLASE: PRUEBA GRATIS 7 DÍAS CON QR ANTI-FOTO -->
     <section id="acceso">
       <div class="container">
         <div class="access-card">
           <div>
-            <p class="section-kicker">04 · Acceso para la clase</p>
-            <h2 class="section-title">Prueba gratuita de 7 días para 1º Comercio.</h2>
-            <p class="section-desc">
-              Escanea el QR proyectado en la pizarra del aula (o introduce el código de 6 dígitos en pantalla) para activar tus 7 días gratis al instante.
-            </p>
+            <p class="section-kicker">04 · Clase</p>
+            <h2 class="section-title">7 días gratis con QR en el aula.</h2>
 
             <ul class="check-list">
               <li>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M20 6 9 17l-5-5" />
-                </svg>
-                <span><strong>QR dinámico anti-foto:</strong> rota automáticamente cada 25 segundos para que solo entre quien esté presente en clase.</span>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                <span>QR anti-foto que rota cada 25 s.</span>
               </li>
               <li>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M20 6 9 17l-5-5" />
-                </svg>
-                <span><strong>Privacidad total:</strong> tus tareas se guardan solo en tu dispositivo; ningún compañero puede ver ni borrar lo tuyo.</span>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                <span>Tareas privadas en tu móvil.</span>
               </li>
               <li>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M20 6 9 17l-5-5" />
-                </svg>
-                <span><strong>Sin App Store:</strong> añádela a la pantalla de inicio en iPhone (Safari) o Android (Chrome) en 2 toques.</span>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                <span>Instalable en iOS y Android sin App Store.</span>
               </li>
             </ul>
 
             <div class="hero-cta-row">
-              <a
-                href="https://reca-app-production.up.railway.app/"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="btn-primary"
-              >
-                Entrar a Reca ahora
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M7 17 17 7" /><path d="M7 7h10v10" />
-                </svg>
+              <a href="https://reca-app-production.up.railway.app/" target="_blank" rel="noopener noreferrer" class="btn-primary">
+                Entrar a Reca
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
               </a>
-              <a
-                href="https://reca-app-production.up.railway.app/#proyector"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="btn-secondary"
-              >
-                Proyector QR (creador)
-              </a>
+              <a href="https://reca-app-production.up.railway.app/#proyector" target="_blank" rel="noopener noreferrer" class="btn-secondary">Proyector QR</a>
             </div>
           </div>
 
-          <!-- Tarjeta visual del pase de aula -->
           <div class="qr-preview-box">
             <div style="display:flex;align-items:center;justify-content:space-between;">
-              <span class="pill-muted">Pase de aula · 7 días</span>
-              <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-secondary);" id="qr-timer-label">Rota en 25s</span>
+              <span class="pill-muted">Pase · 7 días</span>
+              <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-secondary);" id="qr-timer-label">25s</span>
             </div>
-            <div>
-              <div style="font-size:11px;color:var(--text-secondary);margin-bottom:4px;">Código manual en vivo (ejemplo)</div>
-              <div class="code-6" id="qr-demo-code">482 910</div>
-            </div>
-            <div class="progress-track">
-              <div class="progress-fill" id="qr-progress-fill"></div>
-            </div>
-            <p style="font-size:12px;color:var(--text-secondary);">
-              Abre la cámara de tu móvil en el aula o entra en <strong>reca-app-production.up.railway.app</strong> para escanear.
-            </p>
+            <div class="code-6" id="qr-demo-code">482 910</div>
+            <div class="progress-track"><div class="progress-fill" id="qr-progress-fill"></div></div>
           </div>
         </div>
       </div>
@@ -1307,7 +530,7 @@
 
   <footer>
     <div class="container footer-inner">
-      <span>Reca · Salesians 1º Actividades Comerciales</span>
+      <span>Reca · Salesians 1º Comercio</span>
       <span style="font-family:var(--font-mono);">reca-app-production.up.railway.app</span>
     </div>
   </footer>
@@ -1331,78 +554,60 @@
         { id: 'sostenibilidad', label: 'Sostenibilidad', color: '#3F35A3', kw: ['sostenibilidad', 'sostenibilitat', 'ecologia'] },
         { id: 'personal', label: 'Personal', color: '#71717A', kw: [] },
       ];
-
       const SCHEDULE = [
-        {
-          short: 'DL', letter: 'L', full: 'Lunes', dayIndex: 1,
-          periods: [
-            { start: '08:00', end: '09:00', code: 'Compras', name: 'Gestión de Compras', color: '#5B45BA' },
-            { start: '09:00', end: '10:00', code: 'Atención Cliente', name: 'Servicio de Atención al Cliente', color: '#C41C5C' },
-            { start: '10:15', end: '11:15', code: 'Marketing', name: 'Marketing Comercial', color: '#891D59' },
-            { start: '11:15', end: '12:15', code: 'Escaparatismo', name: 'Dinamización del Punto de Venta', color: '#E04F34' },
-            { start: '12:25', end: '13:25', code: 'Sostenibilidad', name: 'Sostenibilidad Productiva', color: '#3F35A3' },
-          ],
-        },
-        {
-          short: 'DT', letter: 'M', full: 'Martes', dayIndex: 2,
-          periods: [
-            { start: '08:00', end: '09:00', code: 'Venta Técnica', name: 'Técnicas de Venta y Negociación', color: '#E11D62' },
-            { start: '09:00', end: '10:00', code: 'Catalán', name: 'Lengua Catalana', color: '#643AB7' },
-            { start: '10:15', end: '11:15', code: 'Inglés', name: 'Inglés Profesional', color: '#16984B' },
-            { start: '11:15', end: '12:15', code: 'Almacén', name: 'Operaciones Auxiliares de Almacén', color: '#D11A4E' },
-            { start: '12:25', end: '13:25', code: 'Comercio Electrónico', name: 'Comercio Electrónico', color: '#EA580C' },
-            { start: '13:25', end: '14:25', code: 'Informática', name: 'Aplicaciones Informáticas', color: '#0E7C94' },
-          ],
-        },
-        {
-          short: 'DM', letter: 'X', full: 'Miércoles', dayIndex: 3,
-          periods: [
-            { start: '08:00', end: '09:00', code: 'Catalán', name: 'Lengua Catalana', color: '#643AB7' },
-            { start: '09:00', end: '10:00', code: 'Optativa', name: 'Optativa · Grupo 2', color: '#0F9D88' },
-            { start: '10:15', end: '11:15', code: 'Optativa', name: 'Optativa · Grupo 2', color: '#0F9D88' },
-            { start: '11:15', end: '12:15', code: 'Escaparatismo', name: 'Dinamización del Punto de Venta', color: '#E04F34' },
-            { start: '12:25', end: '13:25', code: 'Escaparatismo', name: 'Dinamización del Punto de Venta', color: '#E04F34' },
-            { start: '13:25', end: '14:25', code: 'IPO', name: 'Itinerario de Empleabilidad I', color: '#4B3E9E' },
-          ],
-        },
-        {
-          short: 'DJ', letter: 'J', full: 'Jueves', dayIndex: 4,
-          periods: [
-            { start: '08:00', end: '09:00', code: 'Atención Cliente', name: 'Servicio de Atención al Cliente', color: '#C41C5C' },
-            { start: '09:00', end: '10:00', code: 'Compras', name: 'Gestión de Compras', color: '#5B45BA' },
-            { start: '10:15', end: '11:15', code: 'Almacén', name: 'Operaciones Auxiliares de Almacén', color: '#D11A4E' },
-            { start: '11:15', end: '12:15', code: 'Venta Técnica', name: 'Técnicas de Venta y Negociación', color: '#E11D62' },
-            { start: '12:25', end: '13:25', code: 'Comercio Electrónico', name: 'Comercio Electrónico', color: '#EA580C' },
-            { start: '13:25', end: '14:25', code: 'Tutoría', name: 'Tutoría de Grupo', color: '#52525B' },
-          ],
-        },
-        {
-          short: 'DV', letter: 'V', full: 'Viernes', dayIndex: 5,
-          periods: [
-            { start: '08:00', end: '09:00', code: 'Marketing', name: 'Marketing Comercial', color: '#891D59' },
-            { start: '09:00', end: '10:00', code: 'Informática', name: 'Aplicaciones Informáticas', color: '#0E7C94' },
-            { start: '10:15', end: '11:15', code: 'Compras', name: 'Gestión de Compras', color: '#5B45BA' },
-            { start: '11:15', end: '12:15', code: 'IPO', name: 'Itinerario de Empleabilidad I', color: '#4B3E9E' },
-            { start: '12:25', end: '13:25', code: 'Sostenibilidad', name: 'Sostenibilidad Productiva', color: '#3F35A3' },
-          ],
-        },
+        { short: 'DL', letter: 'L', full: 'Lunes', dayIndex: 1, periods: [
+          { start: '08:00', end: '09:00', code: 'Compras', name: 'Gestión de Compras', color: '#5B45BA' },
+          { start: '09:00', end: '10:00', code: 'Atención Cliente', name: 'Atención al Cliente', color: '#C41C5C' },
+          { start: '10:15', end: '11:15', code: 'Marketing', name: 'Marketing Comercial', color: '#891D59' },
+          { start: '11:15', end: '12:15', code: 'Escaparatismo', name: 'Punto de Venta', color: '#E04F34' },
+          { start: '12:25', end: '13:25', code: 'Sostenibilidad', name: 'Sostenibilidad', color: '#3F35A3' },
+        ]},
+        { short: 'DT', letter: 'M', full: 'Martes', dayIndex: 2, periods: [
+          { start: '08:00', end: '09:00', code: 'Venta Técnica', name: 'Técnicas de Venta', color: '#E11D62' },
+          { start: '09:00', end: '10:00', code: 'Catalán', name: 'Lengua Catalana', color: '#643AB7' },
+          { start: '10:15', end: '11:15', code: 'Inglés', name: 'Inglés Profesional', color: '#16984B' },
+          { start: '11:15', end: '12:15', code: 'Almacén', name: 'Almacén', color: '#D11A4E' },
+          { start: '12:25', end: '13:25', code: 'Comercio Electrónico', name: 'E-commerce', color: '#EA580C' },
+          { start: '13:25', end: '14:25', code: 'Informática', name: 'Informática', color: '#0E7C94' },
+        ]},
+        { short: 'DM', letter: 'X', full: 'Miércoles', dayIndex: 3, periods: [
+          { start: '08:00', end: '09:00', code: 'Catalán', name: 'Lengua Catalana', color: '#643AB7' },
+          { start: '09:00', end: '10:00', code: 'Optativa', name: 'Optativa · Grupo 2', color: '#0F9D88' },
+          { start: '10:15', end: '11:15', code: 'Optativa', name: 'Optativa · Grupo 2', color: '#0F9D88' },
+          { start: '11:15', end: '12:15', code: 'Escaparatismo', name: 'Punto de Venta', color: '#E04F34' },
+          { start: '12:25', end: '13:25', code: 'Escaparatismo', name: 'Punto de Venta', color: '#E04F34' },
+          { start: '13:25', end: '14:25', code: 'IPO', name: 'Empleabilidad I', color: '#4B3E9E' },
+        ]},
+        { short: 'DJ', letter: 'J', full: 'Jueves', dayIndex: 4, periods: [
+          { start: '08:00', end: '09:00', code: 'Atención Cliente', name: 'Atención al Cliente', color: '#C41C5C' },
+          { start: '09:00', end: '10:00', code: 'Compras', name: 'Gestión de Compras', color: '#5B45BA' },
+          { start: '10:15', end: '11:15', code: 'Almacén', name: 'Almacén', color: '#D11A4E' },
+          { start: '11:15', end: '12:15', code: 'Venta Técnica', name: 'Técnicas de Venta', color: '#E11D62' },
+          { start: '12:25', end: '13:25', code: 'Comercio Electrónico', name: 'E-commerce', color: '#EA580C' },
+          { start: '13:25', end: '14:25', code: 'Tutoría', name: 'Tutoría de Grupo', color: '#52525B' },
+        ]},
+        { short: 'DV', letter: 'V', full: 'Viernes', dayIndex: 5, periods: [
+          { start: '08:00', end: '09:00', code: 'Marketing', name: 'Marketing Comercial', color: '#891D59' },
+          { start: '09:00', end: '10:00', code: 'Informática', name: 'Informática', color: '#0E7C94' },
+          { start: '10:15', end: '11:15', code: 'Compras', name: 'Gestión de Compras', color: '#5B45BA' },
+          { start: '11:15', end: '12:15', code: 'IPO', name: 'Empleabilidad I', color: '#4B3E9E' },
+          { start: '12:25', end: '13:25', code: 'Sostenibilidad', name: 'Sostenibilidad', color: '#3F35A3' },
+        ]},
       ];
 
-      // Toast helper
       const toastEl = document.getElementById('toast-bar');
       let toastTimer = null;
       function showToast(msg) {
         toastEl.textContent = msg;
         toastEl.classList.add('visible');
         if (toastTimer) clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => toastEl.classList.remove('visible'), 3400);
+        toastTimer = setTimeout(() => toastEl.classList.remove('visible'), 3000);
       }
 
-      // Hero rotating examples
       const tickerItems = [
-        { q: '«Acabar lo de inglés de ayer y el viernes examen marketing»', m: '2 tarjetas · Inglés + Marketing' },
-        { q: '«Mañana a las 08:30 entregar presupuesto de compras»', m: '1 tarjeta · Mañana a primera hora' },
-        { q: '«Foto de la pizarra con 3 entregas del trimestre»', m: '3 tarjetas · Fechas extraídas' },
+        { q: '«Inglés de ayer y el viernes examen marketing»', m: '2 tarjetas' },
+        { q: '«Mañana 08:30 presupuesto de compras»', m: '1ª hora' },
+        { q: '«Foto a la pizarra con 3 entregas»', m: '3 tarjetas' },
       ];
       let tickerIdx = 0;
       const tickerPhrase = document.getElementById('hero-ticker-phrase');
@@ -1411,36 +616,22 @@
         tickerIdx = (tickerIdx + 1) % tickerItems.length;
         tickerPhrase.textContent = tickerItems[tickerIdx].q;
         tickerMeta.textContent = tickerItems[tickerIdx].m;
-      }, 4200);
+      }, 3800);
 
-      // Interactive Live Schedule (with auto next-day preview after last class)
       const now = new Date();
       const jsDay = now.getDay();
       const nowHHMM = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
-      let defaultDayShort = 'DL';
-      let todayShort = null;
-      let isPreview = false;
-      let previewLabel = '';
-
+      let defaultDayShort = 'DL', todayShort = null, isPreview = false, previewLabel = '';
       if (jsDay >= 1 && jsDay <= 5) {
         const todayObj = SCHEDULE.find((d) => d.dayIndex === jsDay) || SCHEDULE[0];
         todayShort = todayObj.short;
-        const lastEnd = todayObj.periods[todayObj.periods.length - 1].end;
-        if (nowHHMM >= lastEnd) {
+        if (nowHHMM >= todayObj.periods[todayObj.periods.length - 1].end) {
           isPreview = true;
-          if (jsDay === 5) {
-            defaultDayShort = 'DL';
-            previewLabel = 'Vista previa · Lunes';
-          } else {
-            defaultDayShort = (SCHEDULE.find((d) => d.dayIndex === jsDay + 1) || SCHEDULE[0]).short;
-            previewLabel = 'Vista previa · Mañana';
-          }
-        } else {
-          defaultDayShort = todayObj.short;
-        }
+          if (jsDay === 5) { defaultDayShort = 'DL'; previewLabel = 'Vista previa · Lunes'; }
+          else { defaultDayShort = (SCHEDULE.find((d) => d.dayIndex === jsDay + 1) || SCHEDULE[0]).short; previewLabel = 'Vista previa · Mañana'; }
+        } else { defaultDayShort = todayObj.short; }
       } else {
-        isPreview = true;
-        defaultDayShort = 'DL';
+        isPreview = true; defaultDayShort = 'DL';
         previewLabel = jsDay === 0 ? 'Vista previa · Mañana' : 'Vista previa · Lunes';
       }
 
@@ -1452,13 +643,11 @@
 
       function renderSchedule() {
         const dayObj = SCHEDULE.find((d) => d.short === selectedDay) || SCHEDULE[0];
-        schedDayLabelEl.textContent = 'Salesians · 1º Comercio · ' + dayObj.full;
+        schedDayLabelEl.textContent = 'Salesians · ' + dayObj.full;
         if (isPreview && selectedDay === defaultDayShort) {
           schedPreviewBadgeEl.textContent = previewLabel;
           schedPreviewBadgeEl.style.display = 'inline-flex';
-        } else {
-          schedPreviewBadgeEl.style.display = 'none';
-        }
+        } else { schedPreviewBadgeEl.style.display = 'none'; }
 
         schedTabsEl.innerHTML = '';
         SCHEDULE.forEach((d) => {
@@ -1466,166 +655,79 @@
           btn.type = 'button';
           btn.className = 'day-tab' + (d.short === selectedDay ? ' active' : '');
           btn.innerHTML = '<span>' + d.letter + '</span><span>' + d.periods.length + 'h</span>';
-          btn.addEventListener('click', () => {
-            selectedDay = d.short;
-            renderSchedule();
-          });
+          btn.addEventListener('click', () => { selectedDay = d.short; renderSchedule(); });
           schedTabsEl.appendChild(btn);
         });
 
         const viewingToday = todayShort && selectedDay === todayShort;
-        const curIdx = viewingToday
-          ? dayObj.periods.findIndex((p) => nowHHMM >= p.start && nowHHMM < p.end)
-          : -1;
-        const nextIdx = viewingToday
-          ? dayObj.periods.findIndex((p, i) => i > curIdx && p.start > nowHHMM)
-          : -1;
+        const curIdx = viewingToday ? dayObj.periods.findIndex((p) => nowHHMM >= p.start && nowHHMM < p.end) : -1;
+        const nextIdx = viewingToday ? dayObj.periods.findIndex((p, i) => i > curIdx && p.start > nowHHMM) : -1;
 
         schedListEl.innerHTML = '';
         dayObj.periods.forEach((p, i) => {
           const item = document.createElement('div');
-          const isNow = i === curIdx;
-          const isNext = i === nextIdx;
-          const isPast = viewingToday && p.end <= nowHHMM;
+          const isNow = i === curIdx, isNext = i === nextIdx, isPast = viewingToday && p.end <= nowHHMM;
           item.className = 'period-item' + (isNow ? ' now' : '');
           if (isPast) item.style.opacity = '0.48';
-          const badge = isNow
-            ? '<span class="tag-now">Ahora</span>'
-            : isNext
-              ? '<span class="tag-next">Siguiente</span>'
-              : '';
+          const badge = isNow ? '<span class="tag-now">Ahora</span>' : isNext ? '<span class="tag-next">Siguiente</span>' : '';
           item.innerHTML =
-            '<div class="period-left">' +
-            '<span class="mod-dot" style="background:' + p.color + ';width:9px;height:9px;"></span>' +
-            '<div><div class="period-code">' + p.code + badge + '</div><div class="period-sub">' + p.name + '</div></div>' +
-            '</div>' +
+            '<div class="period-left"><span class="mod-dot" style="background:' + p.color + ';width:8px;height:8px;"></span>' +
+            '<div><div class="period-code">' + p.code + badge + '</div><div class="period-sub">' + p.name + '</div></div></div>' +
             '<span class="due-mono">' + p.start + '–' + p.end + '</span>';
           schedListEl.appendChild(item);
         });
       }
       renderSchedule();
 
-      // Interactive Sandbox (#prova)
-      function toISO(date) {
-        return (
-          date.getFullYear() +
-          '-' +
-          String(date.getMonth() + 1).padStart(2, '0') +
-          '-' +
-          String(date.getDate()).padStart(2, '0')
-        );
-      }
-
-      function addDays(baseISO, delta) {
-        const d = new Date(baseISO + 'T12:00:00');
-        d.setDate(d.getDate() + delta);
-        return toISO(d);
-      }
-
-      function nextWeekday(baseISO, targetDay) {
-        const d = new Date(baseISO + 'T12:00:00');
-        let diff = (targetDay - d.getDay() + 7) % 7;
-        if (diff === 0) diff = 7;
-        return addDays(baseISO, diff);
-      }
-
+      function toISO(date) { return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0'); }
+      function addDays(baseISO, delta) { const d = new Date(baseISO + 'T12:00:00'); d.setDate(d.getDate() + delta); return toISO(d); }
+      function nextWeekday(baseISO, targetDay) { const d = new Date(baseISO + 'T12:00:00'); let diff = (targetDay - d.getDay() + 7) % 7; if (diff === 0) diff = 7; return addDays(baseISO, diff); }
       function formatHumanDate(iso, time) {
-        const todayISO = toISO(new Date());
-        const tomorrowISO = addDays(todayISO, 1);
+        const t = toISO(new Date()), tm = addDays(t, 1);
         let label = 'Sin fecha';
-        if (iso === todayISO) label = 'Hoy';
-        else if (iso === tomorrowISO) label = 'Mañana';
-        else if (iso) {
-          const d = new Date(iso + 'T12:00:00');
-          label = d.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '');
-        }
+        if (iso === t) label = 'Hoy';
+        else if (iso === tm) label = 'Mañana';
+        else if (iso) label = new Date(iso + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '');
         return time ? label + ' · ' + time : label;
       }
-
       function detectMod(text) {
         const lower = text.toLowerCase();
-        for (const mod of MODULES) {
-          if (mod.kw.some((k) => lower.includes(k))) return mod;
-        }
+        for (const mod of MODULES) { if (mod.kw.some((k) => lower.includes(k))) return mod; }
         return MODULES[MODULES.length - 1];
       }
-
       function parseInputToTasks(raw) {
-        const todayISO = toISO(new Date());
-        const lookahead =
-          '(?:tengo|comprar|llamar|estudiar|repasar|hacer|entregar|ir|pedir|preparar|terminar|acabar|examen|parcial|entrega|el\\s+(?:lunes|martes|miércoles|miercoles|jueves|viernes|sábado|sabado|domingo)|hoy|mañana)';
+        const t = toISO(new Date());
+        const lookahead = '(?:tengo|comprar|llamar|estudiar|repasar|hacer|entregar|ir|pedir|preparar|terminar|acabar|examen|parcial|entrega|el\\s+(?:lunes|martes|miércoles|miercoles|jueves|viernes|sábado|sabado|domingo)|hoy|mañana)';
         const splitRe = new RegExp('(?:[.;\\n]+|\\b(?:también|además|y luego|luego)\\b|,\\s*|\\s+y\\s+(?=' + lookahead + '\\b))', 'i');
-        const parts = raw
-          .split(splitRe)
-          .map((s) => s.trim())
-          .filter((s) => s.length > 2);
-        const chunks = parts.length ? parts : [raw.trim()];
-
-        return chunks.map((chunk) => {
+        const parts = raw.split(splitRe).map((s) => s.trim()).filter((s) => s.length > 2);
+        return (parts.length ? parts : [raw.trim()]).map((chunk) => {
           const lower = chunk.toLowerCase();
-          let dueDate = todayISO;
-          let dueTime = null;
-
-          if (/\bpasado\s+mañana\b/.test(lower)) dueDate = addDays(todayISO, 2);
-          else if (/\bmañana\b/.test(lower)) dueDate = addDays(todayISO, 1);
-          else if (/\bhoy\b/.test(lower)) dueDate = todayISO;
+          let dueDate = t, dueTime = null;
+          if (/\bpasado\s+mañana\b/.test(lower)) dueDate = addDays(t, 2);
+          else if (/\bmañana\b/.test(lower)) dueDate = addDays(t, 1);
+          else if (/\bhoy\b/.test(lower)) dueDate = t;
           else {
             const wd = { domingo: 0, lunes: 1, martes: 2, miércoles: 3, miercoles: 3, jueves: 4, viernes: 5, sábado: 6, sabado: 6 };
-            for (const [w, idx] of Object.entries(wd)) {
-              if (new RegExp('\\b' + w + '\\b', 'i').test(lower)) {
-                dueDate = nextWeekday(todayISO, idx);
-                break;
-              }
-            }
+            for (const [w, idx] of Object.entries(wd)) { if (new RegExp('\\b' + w + '\\b', 'i').test(lower)) { dueDate = nextWeekday(t, idx); break; } }
           }
-
           const tm = lower.match(/\b(?:a\s+las\s+)?(\d{1,2}):(\d{2})\b/);
           if (tm) dueTime = String(tm[1]).padStart(2, '0') + ':' + tm[2];
-
           const isExam = /\b(examen|parcial|control|test|prueba)\b/i.test(chunk);
           let title = chunk
             .replace(/^(?:tengo\s+que\s+|tengo\s+(?:un|una)\s+|tengo\s+|hay\s+que\s+)/i, '')
             .replace(/^(?:(?:para\s+)?(?:hoy|mañana|pasado\s+mañana|el\s+(?:lunes|martes|miércoles|miercoles|jueves|viernes|sábado|sabado|domingo)|a\s+las\s+\d{1,2}:\d{2})[,:\s]+)+/i, '')
             .replace(/(?:\s+(?:para\s+)?(?:hoy|mañana|pasado\s+mañana|el\s+(?:lunes|martes|miércoles|miercoles|jueves|viernes|sábado|sabado|domingo)|a\s+las\s+\d{1,2}:\d{2}))+$/i, '')
-            .replace(/^examen\s+(?!de\b|del\b|final\b|parcial\b)/i, 'Examen de ')
-            .trim();
+            .replace(/^examen\s+(?!de\b|del\b|final\b|parcial\b)/i, 'Examen de ').trim();
           title = title ? title.charAt(0).toUpperCase() + title.slice(1) : 'Nueva tarea';
-
-          const mod = detectMod(chunk);
-          return {
-            id: 'sb_' + Math.random().toString(36).slice(2, 8),
-            title,
-            mod,
-            dueDate,
-            dueTime,
-            isExam,
-            status: 'pending',
-          };
+          return { id: 'sb_' + Math.random().toString(36).slice(2, 8), title, mod: detectMod(chunk), dueDate, dueTime, isExam, status: 'pending' };
         });
       }
 
       const todayISO = toISO(new Date());
       let sandboxTasks = [
-        {
-          id: 'init_1',
-          title: 'Examen de Marketing',
-          mod: MODULES[1],
-          dueDate: addDays(todayISO, 1),
-          dueTime: '08:30',
-          isExam: true,
-          status: 'pending',
-        },
-        {
-          id: 'init_2',
-          title: 'Ejercicios de Inglés',
-          mod: MODULES[0],
-          dueDate: todayISO,
-          dueTime: null,
-          isExam: false,
-          status: 'pending',
-        },
+        { id: 'init_1', title: 'Examen de Marketing', mod: MODULES[1], dueDate: addDays(todayISO, 1), dueTime: '08:30', isExam: true, status: 'pending' },
+        { id: 'init_2', title: 'Ejercicios de Inglés', mod: MODULES[0], dueDate: todayISO, dueTime: null, isExam: false, status: 'pending' },
       ];
-
       const sandboxListEl = document.getElementById('sandbox-list');
       const sandboxCountEl = document.getElementById('sandbox-count');
 
@@ -1633,82 +735,48 @@
         const active = sandboxTasks.filter((t) => t.status !== 'done').length;
         sandboxCountEl.textContent = active === 1 ? '1 activa' : active + ' activas';
         sandboxListEl.innerHTML = '';
-
         const tomorrowISO = addDays(toISO(new Date()), 1);
 
         sandboxTasks.forEach((task) => {
-          const isTomorrowEarly =
-            task.dueDate === tomorrowISO &&
-            task.status !== 'done' &&
-            (task.isExam || (task.dueTime && task.dueTime <= '09:00'));
-
+          const isTomorrowEarly = task.dueDate === tomorrowISO && task.status !== 'done' && (task.isExam || (task.dueTime && task.dueTime <= '09:00'));
           const el = document.createElement('article');
           el.className = 'card' + (isTomorrowEarly ? ' card-coral' : '');
           if (task.status === 'done') el.style.opacity = '0.5';
           else if (task.status === 'skip_today') el.style.opacity = '0.7';
-
-          const urgentBadge = isTomorrowEarly
-            ? '<div class="badge-coral">' +
-              (task.dueTime && task.dueTime <= '09:00' ? 'Mañana a primera hora' : 'Examen mañana') +
-              '</div>'
-            : '';
+          const urgentBadge = isTomorrowEarly ? '<div class="badge-coral">' + (task.dueTime && task.dueTime <= '09:00' ? 'Mañana a primera hora' : 'Examen mañana') + '</div>' : '';
 
           el.innerHTML =
-            '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">' +
-              '<div style="min-width:0;flex:1;">' +
-                urgentBadge +
-                '<div class="task-title' + (task.status === 'done' ? ' done' : '') + '">' + task.title + '</div>' +
-                '<div class="task-meta">' +
-                  '<span class="mod-pill"><span class="mod-dot" style="background:' + task.mod.color + ';"></span>' + task.mod.label + '</span>' +
-                  (task.isExam ? '<span class="exam-tag">Examen</span>' : '') +
-                  '<span class="due-mono">' + formatHumanDate(task.dueDate, task.dueTime) + '</span>' +
-                '</div>' +
-              '</div>' +
-              '<div style="display:flex;gap:2px;">' +
-                '<button type="button" class="icon-btn" data-act="share" title="Copiar para WhatsApp" aria-label="Compartir">' +
-                  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></svg>' +
-                '</button>' +
-                '<button type="button" class="icon-btn" data-act="del" title="Eliminar" aria-label="Eliminar">' +
-                  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>' +
-                '</button>' +
-              '</div>' +
-            '</div>' +
-            '<div class="task-actions">' +
-              '<button type="button" class="state-btn' + (task.status === 'done' ? ' active-done' : '') + '" data-act="done">Hecho</button>' +
-              (!task.isExam
-                ? '<button type="button" class="state-btn' + (task.status === 'half' ? ' active-soft' : '') + '" data-act="half">A medias</button>'
-                : '') +
-              '<button type="button" class="state-btn' + (task.status === 'skip_today' ? ' active-soft' : '') + '" data-act="skip">Paso hoy</button>' +
-            '</div>';
+            '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;"><div style="min-width:0;flex:1;">' +
+            urgentBadge +
+            '<div class="task-title' + (task.status === 'done' ? ' done' : '') + '">' + task.title + '</div>' +
+            '<div class="task-meta"><span class="mod-pill"><span class="mod-dot" style="background:' + task.mod.color + ';"></span>' + task.mod.label + '</span>' +
+            (task.isExam ? '<span class="exam-tag">Examen</span>' : '') +
+            '<span class="due-mono">' + formatHumanDate(task.dueDate, task.dueTime) + '</span></div></div>' +
+            '<div style="display:flex;gap:2px;">' +
+            '<button type="button" class="icon-btn" data-act="share" aria-label="Compartir"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></svg></button>' +
+            '<button type="button" class="icon-btn" data-act="del" aria-label="Eliminar"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></button></div></div>' +
+            '<div class="task-actions"><button type="button" class="state-btn' + (task.status === 'done' ? ' active-done' : '') + '" data-act="done">Hecho</button>' +
+            (!task.isExam ? '<button type="button" class="state-btn' + (task.status === 'half' ? ' active-soft' : '') + '" data-act="half">A medias</button>' : '') +
+            '<button type="button" class="state-btn' + (task.status === 'skip_today' ? ' active-soft' : '') + '" data-act="skip">Paso hoy</button></div>';
 
           el.querySelectorAll('[data-act]').forEach((btn) => {
             btn.addEventListener('click', () => {
               const act = btn.getAttribute('data-act');
-              if (act === 'del') {
-                sandboxTasks = sandboxTasks.filter((t) => t.id !== task.id);
-              } else if (act === 'share') {
-                const txt = (task.isExam ? '[Examen] ' : '') + task.title + ' · ' + task.mod.label + ' · ' + formatHumanDate(task.dueDate, task.dueTime) + ' (Salesians 1º Comercio)';
+              if (act === 'del') sandboxTasks = sandboxTasks.filter((t) => t.id !== task.id);
+              else if (act === 'share') {
+                const txt = (task.isExam ? '[Examen] ' : '') + task.title + ' · ' + task.mod.label + ' · ' + formatHumanDate(task.dueDate, task.dueTime);
                 if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {});
-                showToast('Copiado para WhatsApp: ' + task.title);
-              } else if (act === 'done') {
-                task.status = task.status === 'done' ? 'pending' : 'done';
-              } else if (act === 'half') {
-                task.status = 'half';
-                task.dueDate = addDays(toISO(new Date()), 2);
-                showToast('A medias · Reprogramado antes de tu próxima clase de ' + task.mod.label + '.');
-              } else if (act === 'skip') {
+                showToast('Copiado para WhatsApp.');
+              } else if (act === 'done') task.status = task.status === 'done' ? 'pending' : 'done';
+              else if (act === 'half') { task.status = 'half'; task.dueDate = addDays(toISO(new Date()), 2); showToast('Reprogramado antes de ' + task.mod.label + '.'); }
+              else if (act === 'skip') {
                 task.status = 'skip_today';
-                if (task.isExam) {
-                  showToast('Recordatorio oculto hoy · Fecha oficial del examen intacta.');
-                } else {
-                  task.dueDate = addDays(toISO(new Date()), 1);
-                  showToast('Movida a mañana sin estrés.');
-                }
+                if (task.isExam) showToast('Fecha del examen protegida.');
+                else { task.dueDate = addDays(toISO(new Date()), 1); showToast('Movida a mañana.'); }
               }
               renderSandbox();
             });
           });
-
           sandboxListEl.appendChild(el);
         });
       }
@@ -1716,82 +784,38 @@
 
       const sandboxForm = document.getElementById('sandbox-form');
       const sandboxInput = document.getElementById('sandbox-input');
-
       function runSandboxText(text) {
         const clean = String(text || '').trim();
         if (!clean) return;
         const created = parseInputToTasks(clean);
         sandboxTasks = [...created, ...sandboxTasks].slice(0, 8);
         renderSandbox();
-        showToast(
-          created.length === 1
-            ? 'Guardado: ' + created[0].title
-            : 'Separadas y guardadas ' + created.length + ' tareas.'
-        );
+        showToast(created.length === 1 ? 'Guardado: ' + created[0].title : created.length + ' tareas creadas.');
       }
-
-      sandboxForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-        runSandboxText(sandboxInput.value);
-        sandboxInput.value = '';
-      });
-
+      sandboxForm.addEventListener('submit', (e) => { e.preventDefault(); runSandboxText(sandboxInput.value); sandboxInput.value = ''; });
       document.querySelectorAll('.sample-chip').forEach((chip) => {
-        chip.addEventListener('click', () => {
-          runSandboxText(chip.getAttribute('data-sample'));
-        });
+        chip.addEventListener('click', () => runSandboxText(chip.getAttribute('data-sample')));
       });
 
-      // Live Web Speech API mic in sandbox
       const micWrap = document.getElementById('sandbox-mic-wrap');
       const micBtn = document.getElementById('sandbox-mic-btn');
       const micStatus = document.getElementById('sandbox-mic-status');
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-      let rec = null;
-      let listening = false;
-
+      let rec = null, listening = false;
       micBtn.addEventListener('click', () => {
-        if (!SpeechRec) {
-          showToast('Tu navegador no permite dictado directo aquí; escribe abajo o abre la app real.');
-          sandboxInput.focus();
-          return;
-        }
-        if (listening && rec) {
-          rec.stop();
-          return;
-        }
-        rec = new SpeechRec();
-        rec.lang = 'es-ES';
-        rec.interimResults = true;
-        rec.continuous = false;
-        let finalText = '';
-        listening = true;
-        micWrap.classList.add('recording');
-        micStatus.textContent = 'Escuchando… habla ahora';
-
+        if (!SpeechRec) { showToast('Escribe abajo o abre la app real.'); sandboxInput.focus(); return; }
+        if (listening && rec) { rec.stop(); return; }
+        rec = new SpeechRec(); rec.lang = 'es-ES'; rec.interimResults = true; rec.continuous = false;
+        let finalText = ''; listening = true; micWrap.classList.add('recording'); micStatus.textContent = 'Escuchando…';
         rec.onresult = (ev) => {
-          let combined = '';
-          for (let i = 0; i < ev.results.length; i++) {
-            combined += ev.results[i][0].transcript + ' ';
-          }
-          finalText = combined.trim();
-          micStatus.textContent = '«' + finalText + '»';
+          let c = ''; for (let i = 0; i < ev.results.length; i++) c += ev.results[i][0].transcript + ' ';
+          finalText = c.trim(); micStatus.textContent = '«' + finalText + '»';
         };
-        rec.onerror = () => {
-          listening = false;
-          micWrap.classList.remove('recording');
-          micStatus.textContent = 'Pulsa para hablar';
-        };
-        rec.onend = () => {
-          listening = false;
-          micWrap.classList.remove('recording');
-          micStatus.textContent = 'Pulsa para hablar';
-          if (finalText) runSandboxText(finalText);
-        };
+        rec.onerror = () => { listening = false; micWrap.classList.remove('recording'); micStatus.textContent = 'Pulsa para hablar'; };
+        rec.onend = () => { listening = false; micWrap.classList.remove('recording'); micStatus.textContent = 'Pulsa para hablar'; if (finalText) runSandboxText(finalText); };
         rec.start();
       });
 
-      // Rotating 25s demo code in Access section
       const qrCodeEl = document.getElementById('qr-demo-code');
       const qrTimerEl = document.getElementById('qr-timer-label');
       const qrFillEl = document.getElementById('qr-progress-fill');
@@ -1800,11 +824,9 @@
         secLeft -= 1;
         if (secLeft <= 0) {
           secLeft = 25;
-          const a = String(Math.floor(100 + Math.random() * 900));
-          const b = String(Math.floor(100 + Math.random() * 900));
-          qrCodeEl.textContent = a + ' ' + b;
+          qrCodeEl.textContent = String(Math.floor(100 + Math.random() * 900)) + ' ' + String(Math.floor(100 + Math.random() * 900));
         }
-        qrTimerEl.textContent = 'Rota en ' + secLeft + 's';
+        qrTimerEl.textContent = secLeft + 's';
         qrFillEl.style.width = Math.round((secLeft / 25) * 100) + '%';
       }, 1000);
     })();
