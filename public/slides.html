@@ -1,30 +1,30 @@
 <!DOCTYPE html>
-<html lang="ca">
+<html lang="es">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Reca · Presentació SAC</title>
+  <title>Reca · Presentación Salesians 1º Comercio</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet">
   <style>
-    /* 1. Base Stage 16:9 Invariants */
     * { margin: 0; padding: 0; box-sizing: border-box; }
     :root {
-      --bg: #0D0D0F;
-      --surface: #17171C;
-      --red: #FF4F00;
-      --red-glow: rgba(255, 79, 0, 0.28);
-      --text-white: #F4F4F6;
-      --text-muted: #7E7E8A;
-      --font-display: 'Space Grotesk', -apple-system, sans-serif;
+      --bg: #09090B;
+      --surface: #121215;
+      --border: #27272A;
+      --coral: #FF4545;
+      --text: #FAFAFA;
+      --muted: #A1A1AA;
+      --font-display: 'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif;
+      --font-sans: 'Inter', -apple-system, sans-serif;
       --font-mono: 'JetBrains Mono', monospace;
-      --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
     }
     html, body {
       width: 100%; height: 100%; overflow: hidden;
-      background: #000; font-family: var(--font-display);
-      color: var(--text-white); user-select: none;
+      background: #000; font-family: var(--font-sans);
+      color: var(--text); user-select: none;
     }
     .deck-viewport {
       position: fixed; inset: 0; overflow: hidden;
@@ -38,317 +38,254 @@
     .slide {
       position: absolute; inset: 0; width: 1920px; height: 1080px;
       overflow: hidden; display: flex; flex-direction: column;
-      justify-content: space-between; padding: 120px 140px;
+      justify-content: space-between; padding: 110px 136px;
       visibility: hidden; opacity: 0; pointer-events: none;
-      transition: opacity 0.5s var(--ease-spring), transform 0.5s var(--ease-spring);
-      transform: scale(0.98);
-      background: radial-gradient(circle at 50% -10%, rgba(255,79,0,0.06) 0%, transparent 60%), var(--bg);
+      transition: opacity 0.45s var(--ease), transform 0.45s var(--ease);
+      transform: scale(0.985);
+      background: var(--bg);
     }
     .slide.active {
       visibility: visible; opacity: 1; pointer-events: auto;
       transform: scale(1); z-index: 10;
     }
-
-    /* Ambient noise & corner badge */
     .slide-badge {
-      font-family: var(--font-mono); font-size: 18px; letter-spacing: 0.18em;
-      text-transform: uppercase; color: var(--red); display: flex; align-items: center; gap: 12px;
-    }
-    .slide-badge::before {
-      content: ''; width: 8px; height: 8px; border-radius: 50%;
-      background: var(--red); box-shadow: 0 0 12px var(--red);
+      font-family: var(--font-mono); font-size: 18px; letter-spacing: 0.14em;
+      text-transform: uppercase; color: var(--muted);
+      display: inline-flex; align-items: center; gap: 12px;
+      border: 1px solid var(--border); background: var(--surface);
+      padding: 8px 18px; border-radius: 999px; width: fit-content;
     }
     .slide-footer {
       display: flex; justify-content: space-between; align-items: flex-end;
-      font-family: var(--font-mono); font-size: 16px; color: var(--text-muted);
-      border-top: 1px solid rgba(255,255,255,0.08); padding-top: 24px;
+      font-family: var(--font-mono); font-size: 16px; color: var(--muted);
+      border-top: 1px solid var(--border); padding-top: 24px;
     }
-
-    /* Diapositiva 1: Portada Editorial */
     .title-giant {
-      font-size: 170px; font-weight: 700; line-height: 0.88;
-      letter-spacing: -0.05em; text-transform: uppercase;
-      background: linear-gradient(180deg, #FFFFFF 0%, #A5A5B0 100%);
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      font-family: var(--font-display);
+      font-size: 156px; font-weight: 700; line-height: 0.92;
+      letter-spacing: -0.05em; color: var(--text);
     }
-    .title-accent { color: var(--red); -webkit-text-fill-color: var(--red); }
     .hero-sub {
-      font-size: 38px; color: var(--text-muted); font-weight: 400;
-      letter-spacing: -0.02em; margin-top: 28px;
+      font-size: 38px; color: var(--muted); font-weight: 400;
+      letter-spacing: -0.02em; margin-top: 28px; max-width: 1100px; line-height: 1.3;
     }
-
-    /* Diapositiva 2: Dada Numèrica */
-    .stat-huge {
-      font-size: 320px; font-weight: 700; line-height: 0.8;
-      font-family: var(--font-mono); color: var(--red);
-      text-shadow: 0 0 80px var(--red-glow); letter-spacing: -0.06em;
-    }
-    .stat-label {
-      font-size: 46px; font-weight: 500; color: var(--text-white);
-      max-width: 900px; line-height: 1.25; margin-top: 24px;
-    }
-
-    /* Diapositiva 3: Comparativa 2 Columnes */
     .compare-grid {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: center; height: 600px;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: stretch; margin: auto 0;
     }
     .compare-card {
-      padding: 60px; border-radius: 28px; border: 1px solid rgba(255,255,255,0.06);
-      background: rgba(255,255,255,0.02);
+      padding: 56px; border-radius: 28px; border: 1px solid var(--border);
+      background: var(--surface); display: flex; flex-direction: column; justify-content: space-between; gap: 28px;
     }
     .compare-card.highlight {
-      border: 1px solid rgba(255,79,0,0.4);
-      background: linear-gradient(180deg, rgba(255,79,0,0.08) 0%, rgba(23,23,28,0.6) 100%);
-      box-shadow: 0 20px 60px rgba(255,79,0,0.12);
+      border-color: #FAFAFA;
     }
     .compare-tag {
-      font-family: var(--font-mono); font-size: 20px; text-transform: uppercase;
-      color: var(--text-muted); margin-bottom: 30px; letter-spacing: 0.1em;
+      font-family: var(--font-mono); font-size: 18px; text-transform: uppercase;
+      color: var(--muted); letter-spacing: 0.1em;
     }
-    .highlight .compare-tag { color: var(--red); }
     .compare-headline {
-      font-size: 56px; font-weight: 700; line-height: 1.1; letter-spacing: -0.03em;
+      font-family: var(--font-display); font-size: 50px; font-weight: 700;
+      line-height: 1.12; letter-spacing: -0.03em;
     }
-
-    /* Diapositiva 4: Flux Gràfic */
     .flow-container {
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 30px; margin: auto 0; position: relative;
-    }
-    .flow-line {
-      position: absolute; top: 50%; left: 80px; right: 80px; height: 2px;
-      background: linear-gradient(90deg, rgba(255,255,255,0.1), var(--red), rgba(255,255,255,0.1));
-      z-index: 1; transform: translateY(-50%);
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; margin: auto 0;
     }
     .flow-step {
-      position: relative; z-index: 2; width: 440px; height: 320px;
-      background: var(--surface); border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 24px; padding: 40px; display: flex; flex-direction: column;
-      justify-content: space-between;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 24px; padding: 44px; min-height: 330px;
+      display: flex; flex-direction: column; justify-content: space-between;
     }
-    .flow-step.featured {
-      border-color: var(--red);
-      box-shadow: 0 0 40px var(--red-glow);
-    }
-    .step-num { font-family: var(--font-mono); font-size: 28px; color: var(--red); }
-    .step-text { font-size: 34px; font-weight: 600; line-height: 1.2; }
-
-    /* Diapositiva 5: Manifest Tipogràfic */
-    .manifesto-box { margin: auto 0; max-width: 1500px; }
+    .step-num { font-family: var(--font-mono); font-size: 20px; color: var(--muted); }
+    .step-text { font-family: var(--font-display); font-size: 34px; font-weight: 600; line-height: 1.22; }
+    .step-sub { font-size: 22px; color: var(--muted); line-height: 1.45; margin-top: 14px; }
     .manifesto-text {
-      font-size: 92px; font-weight: 700; line-height: 1.08; letter-spacing: -0.04em;
+      font-family: var(--font-display); font-size: 86px; font-weight: 700;
+      line-height: 1.08; letter-spacing: -0.04em; max-width: 1500px;
     }
-    .manifesto-text span { color: var(--red); }
-
-    /* Diapositiva 6: Mètrica de Tomas */
-    .token-display {
-      display: flex; align-items: center; justify-content: space-between; margin: auto 0;
-    }
-    .token-counter {
-      font-family: var(--font-mono); font-size: 240px; font-weight: 700;
-      color: var(--text-white); letter-spacing: -0.05em; display: flex; align-items: center; gap: 20px;
-    }
-    .token-pill {
-      background: var(--red); color: #000; font-family: var(--font-display);
-      font-size: 40px; font-weight: 700; padding: 12px 36px; border-radius: 999px;
-      text-transform: uppercase; letter-spacing: 0.05em;
-    }
-
-    /* Diapositiva 7: Producte en Acció */
-    .product-stage {
-      display: flex; align-items: center; justify-content: center; margin: auto 0;
-    }
+    .manifesto-muted { color: var(--muted); }
     .mock-capsule {
-      width: 780px; padding: 48px; border-radius: 36px;
-      background: rgba(23, 23, 28, 0.7); backdrop-filter: blur(40px);
-      border: 1px solid rgba(255, 79, 0, 0.35);
-      box-shadow: 0 30px 100px rgba(0,0,0,0.8), 0 0 50px var(--red-glow);
-      display: flex; flex-direction: column; gap: 32px;
+      width: 100%; max-width: 1080px; padding: 44px; border-radius: 28px;
+      background: var(--surface); border: 1px solid rgba(255, 69, 69, 0.55);
+      display: flex; flex-direction: column; gap: 26px; margin: auto 0;
     }
-    .mock-header { display: flex; justify-content: space-between; align-items: center; }
-    .wave-bars { display: flex; align-items: center; gap: 8px; height: 50px; }
-    .bar {
-      width: 6px; background: var(--red); border-radius: 4px;
-      animation: pulseWave 1.2s ease-in-out infinite alternate;
+    .coral-pill {
+      display: inline-flex; align-items: center; gap: 10px;
+      border-radius: 999px; border: 1px solid rgba(255, 69, 69, 0.5);
+      background: rgba(255, 69, 69, 0.12); color: var(--coral);
+      padding: 8px 18px; font-family: var(--font-mono); font-size: 18px; width: fit-content;
     }
-    .bar:nth-child(1) { height: 16px; animation-delay: 0.1s; }
-    .bar:nth-child(2) { height: 42px; animation-delay: 0.3s; }
-    .bar:nth-child(3) { height: 28px; animation-delay: 0.2s; }
-    .bar:nth-child(4) { height: 48px; animation-delay: 0.4s; }
-    .bar:nth-child(5) { height: 20px; animation-delay: 0.15s; }
-    @keyframes pulseWave {
-      0% { transform: scaleY(0.4); opacity: 0.5; }
-      100% { transform: scaleY(1.2); opacity: 1; }
-    }
-
-    /* Diapositiva 8: CTA Final */
-    .cta-container { margin: auto 0; text-align: left; }
     .cta-huge {
-      font-size: 110px; font-weight: 700; line-height: 0.95; letter-spacing: -0.04em; margin-bottom: 50px;
+      font-family: var(--font-display); font-size: 98px; font-weight: 700;
+      line-height: 1.02; letter-spacing: -0.04em; margin-bottom: 44px; max-width: 1400px;
     }
     .cta-button {
-      display: inline-flex; align-items: center; gap: 24px;
-      background: var(--red); color: #000; font-size: 38px; font-weight: 700;
-      padding: 28px 64px; border-radius: 999px; text-decoration: none;
-      box-shadow: 0 15px 50px var(--red-glow);
+      display: inline-flex; align-items: center; gap: 18px;
+      background: #FFFFFF; color: #09090B; font-size: 32px; font-weight: 700;
+      padding: 24px 48px; border-radius: 999px; text-decoration: none;
     }
-
-    /* Controls */
     .deck-controls {
       position: fixed; bottom: 24px; right: 30px; display: flex; gap: 12px; z-index: 1000;
     }
     .nav-btn {
-      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12);
-      color: #fff; width: 44px; height: 44px; border-radius: 50%;
+      background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); width: 44px; height: 44px; border-radius: 50%;
       cursor: pointer; display: flex; align-items: center; justify-content: center;
-      font-family: var(--font-mono); font-size: 18px; transition: all 0.2s ease;
+      font-family: var(--font-mono); font-size: 18px; transition: all 0.15s ease;
     }
-    .nav-btn:hover { background: var(--red); color: #000; border-color: var(--red); }
+    .nav-btn:hover { background: #FFFFFF; color: #09090B; border-color: #FFFFFF; }
   </style>
 </head>
 <body>
   <div class="deck-viewport">
     <div class="deck-stage" id="stage">
 
-      <!-- SLIDE 1: Portada Editorial -->
+      <!-- SLIDE 1 -->
       <section class="slide active" data-slide="1">
-        <div class="slide-badge">01 · RECA SYSTEM</div>
-        <div class="hero-block">
-          <h1 class="title-giant">RECA<span class="title-accent">.</span></h1>
-          <p class="hero-sub">L'organitzador que pensa al teu ritme.</p>
+        <div class="slide-badge">01 · SALESIANS · 1º COMERCIO</div>
+        <div>
+          <h1 class="title-giant">Reca.</h1>
+          <p class="hero-sub">La anti-agenda oscura y minimalista pensada para el ritmo real de clase: voz, texto silencioso y foto de pizarra.</p>
         </div>
         <div class="slide-footer">
-          <span>PROJECTE SAC · SERVEI D'ATENCIÓ AL CLIENT</span>
-          <span>01 / 08</span>
+          <span>1º ACTIVIDADES COMERCIALES · 2026</span>
+          <span>01 / 07</span>
         </div>
       </section>
 
-      <!-- SLIDE 2: Dada Numèrica Brutal -->
+      <!-- SLIDE 2 -->
       <section class="slide" data-slide="2">
-        <div class="slide-badge">02 · EL PROBLEMA REAL</div>
-        <div class="stat-block">
-          <div class="stat-huge">83%</div>
-          <div class="stat-label">Dels àudios que t'envies a tu mateix mai més es tornen a escoltar.</div>
+        <div class="slide-badge">02 · EL PROBLEMA</div>
+        <div style="margin:auto 0;">
+          <div class="manifesto-text">
+            Si apuntar una tarea da pereza, <span class="manifesto-muted">la tarea no se apunta.</span>
+          </div>
+          <p class="hero-sub">Formularios largos, notas perdidas en WhatsApp y listas rojas llenas de retrasos hacen que dejemos de usar cualquier agenda a la segunda semana.</p>
         </div>
         <div class="slide-footer">
-          <span>FRICCIÓ COGNITIVA EN ESTUDIANTS</span>
-          <span>02 / 08</span>
+          <span>FRICCIÓN EN EL AULA</span>
+          <span>02 / 07</span>
         </div>
       </section>
 
-      <!-- SLIDE 3: Comparativa Asimètrica -->
+      <!-- SLIDE 3 -->
       <section class="slide" data-slide="3">
-        <div class="slide-badge">03 · COMPARATIVA</div>
+        <div class="slide-badge">03 · CAPTURA UNIVERSAL</div>
+        <div class="flow-container">
+          <div class="flow-step">
+            <div class="step-num">01 / VOZ</div>
+            <div>
+              <div class="step-text">Habla 3 segundos</div>
+              <p class="step-sub">Compatible con iPhone (Safari) y Android. Separa varias tareas dichas del tirón.</p>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="step-num">02 / SILENCIO</div>
+            <div>
+              <div class="step-text">1 línea en clase</div>
+              <p class="step-sub">«Acabar lo de inglés y el viernes examen marketing» → 2 tarjetas limpias al instante.</p>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="step-num">03 / PIZARRA</div>
+            <div>
+              <div class="step-text">Foto a los apuntes</div>
+              <p class="step-sub">Extrae fechas, horas y exámenes directamente de la pizarra sin teclear nada.</p>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>GEMINI + RESPALDO LOCAL ANTE PICOS EN CLASE</span>
+          <span>03 / 07</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 4 -->
+      <section class="slide" data-slide="4">
+        <div class="slide-badge">04 · ESTADOS REALES SIN CULPA</div>
         <div class="compare-grid">
           <div class="compare-card">
-            <div class="compare-tag">MÈTODE VELL</div>
-            <div class="compare-headline" style="color: var(--text-muted); text-decoration: line-through;">40 segons teclejant en calendaris feixucs.</div>
+            <div class="compare-tag">AGENDA TRADICIONAL</div>
+            <div class="compare-headline" style="color: var(--muted);">Formularios eternos y alertas rojas culpabilizadoras.</div>
           </div>
           <div class="compare-card highlight">
-            <div class="compare-tag">AMB RECA</div>
-            <div class="compare-headline" style="color: #fff;">4 segons de veu. La IA estructura la teva feina.</div>
+            <div class="compare-tag" style="color:#FAFAFA;">RECA ANTI-AGENDA</div>
+            <div class="compare-headline">Hecho · A medias · Paso hoy.</div>
+            <p style="font-size:24px;color:var(--muted);line-height:1.4;">«A medias» reprograma justo antes de la siguiente clase de ese módulo. «Paso hoy» protege siempre la fecha oficial de los exámenes.</p>
           </div>
         </div>
         <div class="slide-footer">
-          <span>EFICIÈNCIA RADICAL · ZERO ESFORÇ</span>
-          <span>03 / 08</span>
+          <span>DISEÑO ORIENTADO AL ESTUDIANTE REAL</span>
+          <span>04 / 07</span>
         </div>
       </section>
 
-      <!-- SLIDE 4: Flux de 3 Passos -->
-      <section class="slide" data-slide="4">
-        <div class="slide-badge">04 · ARQUITECTURA DEL SISTEMA</div>
-        <div class="flow-container">
-          <div class="flow-line"></div>
-          <div class="flow-step">
-            <div class="step-num">01 / CAPTURA</div>
-            <div class="step-text">Parles 5 segons o fas foto a la pissarra.</div>
-          </div>
-          <div class="flow-step featured">
-            <div class="step-num">02 / IA INSTANTÀNIA</div>
-            <div class="step-text">Gemini extreu data, urgència i matèria.</div>
-          </div>
-          <div class="flow-step">
-            <div class="step-num">03 / EXECUCIÓ</div>
-            <div class="step-text">Tasca llista, ordenada i sincronitzada.</div>
-          </div>
-        </div>
-        <div class="slide-footer">
-          <span>FLUX D'AUTOMATITZACIÓ INTEL·LIGENT</span>
-          <span>04 / 08</span>
-        </div>
-      </section>
-
-      <!-- SLIDE 5: Manifest Tipogràfic -->
+      <!-- SLIDE 5 -->
       <section class="slide" data-slide="5">
-        <div class="slide-badge">05 · FILOSOFIA</div>
-        <div class="manifesto-box">
-          <div class="manifesto-text">
-            Si apuntar una tasca fa mandra, <span>la tasca no s'apunta.</span>
+        <div class="slide-badge">05 · HORARIO EN VIVO SALESIANS</div>
+        <div class="mock-capsule">
+          <div class="coral-pill">MAÑANA A PRIMERA HORA · EXAMEN</div>
+          <div style="font-family:var(--font-display);font-size:52px;font-weight:700;">Examen de Marketing</div>
+          <div style="display:flex;gap:24px;font-family:var(--font-mono);font-size:22px;color:var(--muted);">
+            <span>Módulo: Marketing</span>
+            <span>·</span>
+            <span>Mañana 08:30</span>
+            <span>·</span>
+            <span>Compartible por WhatsApp y .ics</span>
           </div>
+          <p style="font-size:24px;color:var(--muted);line-height:1.4;">
+            El horario detecta la clase AHORA, la SIGUIENTE y pasa a «Vista previa · Mañana» automáticamente al terminar la jornada.
+          </p>
         </div>
         <div class="slide-footer">
-          <span>EXPERIÈNCIA D'USUARI · PSICOLOGIA DEL COMPORTAMENT</span>
-          <span>05 / 08</span>
+          <span>MODO ESCRITORIO 2 COLUMNAS + MÓVIL 3 PESTAÑAS</span>
+          <span>05 / 07</span>
         </div>
       </section>
 
-      <!-- SLIDE 6: Mètrica d'Incentiu (Tomas) -->
+      <!-- SLIDE 6 -->
       <section class="slide" data-slide="6">
-        <div class="slide-badge">06 · GAMIFICACIÓ SAC</div>
-        <div class="token-display">
-          <div>
-            <div class="token-counter">100 <span style="color: var(--red);">⚡</span></div>
-            <div class="stat-label">Tomas diàries de franc. Procrastinar costa; complir premia.</div>
+        <div class="slide-badge">06 · SEGURIDAD Y PRIVACIDAD EN CLASE</div>
+        <div class="flow-container">
+          <div class="flow-step">
+            <div class="step-num">01 / QR ANTI-FOTO</div>
+            <div>
+              <div class="step-text">Rota cada 25 s</div>
+              <p class="step-sub">Proyectado en directo en clase con código manual de 6 dígitos de respaldo.</p>
+            </div>
           </div>
-          <div class="token-pill">ECONOMIA D'HÀBITS</div>
+          <div class="flow-step">
+            <div class="step-num">02 / 100% PRIVADO</div>
+            <div>
+              <div class="step-text">Datos en tu móvil</div>
+              <p class="step-sub">25 alumnos a la vez: nadie ve, edita ni borra las tareas de otro compañero.</p>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="step-num">03 / INSTALABLE</div>
+            <div>
+              <div class="step-text">PWA iOS y Android</div>
+              <p class="step-sub">Se añade a la pantalla de inicio en 2 toques sin pasar por App Store.</p>
+            </div>
+          </div>
         </div>
         <div class="slide-footer">
-          <span>RETENCIÓ I FIDELITZACIÓ D'USUARIS</span>
-          <span>06 / 08</span>
+          <span>PRUEBA GRATUITA DE 7 DÍAS PARA LA CLASE</span>
+          <span>06 / 07</span>
         </div>
       </section>
 
-      <!-- SLIDE 7: El Producte Viu -->
+      <!-- SLIDE 7 -->
       <section class="slide" data-slide="7">
-        <div class="slide-badge">07 · DISSENY INDUSTRIAL DE LUXE</div>
-        <div class="product-stage">
-          <div class="mock-capsule">
-            <div class="mock-header">
-              <span style="font-family: var(--font-mono); color: var(--red); font-size: 20px;">● GRAVANT VEU</span>
-              <div class="wave-bars">
-                <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
-              </div>
-            </div>
-            <div style="font-size: 42px; font-weight: 600; line-height: 1.2;">
-              "Dilluns a les 10h pràctica de SAC lliurada."
-            </div>
-            <div style="display: flex; justify-content: space-between; font-family: var(--font-mono); color: var(--text-muted); font-size: 20px;">
-              <span>CATEGORIA: ESTUDIS</span>
-              <span style="color: var(--red);">PRIORITAT ALTA</span>
-            </div>
-          </div>
+        <div class="slide-badge">07 · DEMO EN DIRECTO</div>
+        <div style="margin:auto 0;">
+          <div class="cta-huge">Escanea el QR proyectado y pruébala 7 días gratis.</div>
+          <a href="https://reca-app-production.up.railway.app/" target="_blank" rel="noopener noreferrer" class="cta-button">
+            reca-app-production.up.railway.app →
+          </a>
         </div>
         <div class="slide-footer">
-          <span>INTERFÍCIE LIQUID GLASS + TEENAGE ENGINEERING</span>
-          <span>07 / 08</span>
-        </div>
-      </section>
-
-      <!-- SLIDE 8: CTA Final -->
-      <section class="slide" data-slide="8">
-        <div class="slide-badge">08 · ACCIÓ IMMEDIATA</div>
-        <div class="cta-container">
-          <div class="cta-huge">
-            Deixaràs que se't torni a passar una data?
-          </div>
-          <div class="cta-button">
-            PROVA LA BETA PRIVADA DE CLASSE →
-          </div>
-        </div>
-        <div class="slide-footer">
-          <span>CODI ACTIU: 100 TOMAS EXTRA</span>
-          <span>08 / 08</span>
+          <span>RECA · SALESIANS 1º COMERCIO</span>
+          <span>07 / 07</span>
         </div>
       </section>
 
@@ -356,8 +293,8 @@
   </div>
 
   <div class="deck-controls">
-    <button class="nav-btn" id="prevBtn" title="Anterior (←)">←</button>
-    <button class="nav-btn" id="nextBtn" title="Següent (→ / Espai)">→</button>
+    <button class="nav-btn" id="prevBtn" title="Anterior">←</button>
+    <button class="nav-btn" id="nextBtn" title="Siguiente">→</button>
   </div>
 
   <script>
@@ -366,16 +303,11 @@
     let currentIdx = 0;
 
     function scaleStage() {
-      const designW = 1920;
-      const designH = 1080;
-      const winW = window.innerWidth;
-      const winH = window.innerHeight;
-      const scale = Math.min(winW / designW, winH / designH);
-      const left = (winW - designW * scale) / 2;
-      const top = (winH - designH * scale) / 2;
+      const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+      const left = (window.innerWidth - 1920 * scale) / 2;
+      const top = (window.innerHeight - 1080 * scale) / 2;
       stage.style.transform = `translate(${left}px, ${top}px) scale(${scale})`;
     }
-
     window.addEventListener('resize', scaleStage);
     scaleStage();
 
@@ -397,11 +329,8 @@
         e.preventDefault();
         goToSlide(currentIdx - 1);
       } else if (e.key === 'f' || e.key === 'F') {
-        if (!document.fullscreenElement) {
-          document.documentElement.requestFullscreen();
-        } else {
-          document.exitFullscreen();
-        }
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+        else document.exitFullscreen();
       }
     });
   </script>
